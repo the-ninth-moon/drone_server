@@ -1,0 +1,1807 @@
+{
+  "description": "Static conformance vectors. valid checks wire decoding, Schema and stateless semantic rules; not lease/flight execution.",
+  "cases": [
+    {
+      "id": "hello",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "hello",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 1,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": "PX4",
+          "hostname": "px4-drone-01",
+          "ssh_port": 22,
+          "capabilities": [
+            "arm",
+            "disarm",
+            "takeoff",
+            "land",
+            "reboot",
+            "velocity_control_start",
+            "velocity_control_stop",
+            "velocity_body"
+          ],
+          "limits": {
+            "takeoff_relative_altitude_m": {
+              "min": 0.5,
+              "max": 20
+            },
+            "velocity_body": {
+              "max_forward_m_s": 1,
+              "max_right_m_s": 1,
+              "max_up_m_s": 1,
+              "max_yaw_rate_rad_s": 0.8,
+              "timeout_ms": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_observation_only",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "hello",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 2,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": "PX4",
+          "hostname": "observer",
+          "capabilities": [],
+          "limits": {
+            "takeoff_relative_altitude_m": null,
+            "velocity_body": null
+          }
+        }
+      }
+    },
+    {
+      "id": "window",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "control_window",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 3,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "valid_for_ms": 300
+        }
+      }
+    },
+    {
+      "id": "heartbeat_observer",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "heartbeat",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 4,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": null
+        }
+      }
+    },
+    {
+      "id": "heartbeat_holder",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "heartbeat",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 5,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    },
+    {
+      "id": "heartbeat_response",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "heartbeat_response",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 6,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "lease_active": true
+        }
+      }
+    },
+    {
+      "id": "acquire",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "control_acquire",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 7,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333"
+        }
+      }
+    },
+    {
+      "id": "release",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "control_release",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 8,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    },
+    {
+      "id": "arm",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 9,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "arm"
+        }
+      }
+    },
+    {
+      "id": "disarm",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 10,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "disarm"
+        }
+      }
+    },
+    {
+      "id": "takeoff",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "land",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 12,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "land"
+        }
+      }
+    },
+    {
+      "id": "velocity_control_start",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 13,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "velocity_control_start"
+        }
+      }
+    },
+    {
+      "id": "velocity_control_stop",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 14,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "velocity_control_stop"
+        }
+      }
+    },
+    {
+      "id": "velocity",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_zero",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 16,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0,
+          "right_m_s": 0,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0
+        }
+      }
+    },
+    {
+      "id": "ack",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_ack",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 17,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11
+        }
+      }
+    },
+    {
+      "id": "result_accepted",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 18,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "accepted",
+          "code": "ACCEPTED",
+          "message": "ACCEPTED"
+        }
+      }
+    },
+    {
+      "id": "result_already_satisfied",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 19,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "already_satisfied",
+          "code": "ALREADY_SATISFIED",
+          "message": "ALREADY_SATISFIED"
+        }
+      }
+    },
+    {
+      "id": "result_rejected",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 20,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "rejected",
+          "code": "NOT_ARMED",
+          "message": "NOT_ARMED"
+        }
+      }
+    },
+    {
+      "id": "result_failed",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 21,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "failed",
+          "code": "EXECUTION_FAILED",
+          "message": "EXECUTION_FAILED"
+        }
+      }
+    },
+    {
+      "id": "result_unknown",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 22,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "unknown",
+          "code": "RESULT_UNKNOWN",
+          "message": "RESULT_UNKNOWN"
+        }
+      }
+    },
+    {
+      "id": "result_acquire",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 23,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "accepted",
+          "code": "ACCEPTED",
+          "message": "control acquired",
+          "lease_id": "44444444-4444-4444-8444-444444444444"
+        }
+      }
+    },
+    {
+      "id": "state",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "vehicle_state",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 24,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "connected": true,
+          "armed": true,
+          "in_air": true,
+          "landed": false,
+          "velocity_control_active": true,
+          "velocity_control_ready": true,
+          "failsafe": null,
+          "armable": true,
+          "flight_mode": "OFFBOARD",
+          "status": "connected",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "state_unknown",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "vehicle_state",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 25,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": null,
+          "sample_age_ms": null,
+          "connected": false,
+          "armed": null,
+          "in_air": null,
+          "landed": null,
+          "velocity_control_active": null,
+          "velocity_control_ready": null,
+          "failsafe": null,
+          "armable": null,
+          "flight_mode": null,
+          "status": "disconnected",
+          "relative_altitude_m": null
+        }
+      }
+    },
+    {
+      "id": "telemetry",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "telemetry",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 26,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "position_enu_m": {
+            "east": 0,
+            "north": 0,
+            "up": 2
+          },
+          "velocity_enu_m_s": {
+            "east": 0,
+            "north": 0,
+            "up": 0
+          },
+          "gps": {
+            "latitude_deg": 31.939,
+            "longitude_deg": 118.7896,
+            "absolute_altitude_m": 120
+          }
+        }
+      }
+    },
+    {
+      "id": "telemetry_gps_only",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "telemetry",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 27,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": null,
+          "sample_age_ms": 20,
+          "gps": {
+            "latitude_deg": 31.939,
+            "longitude_deg": 118.7896,
+            "absolute_altitude_m": 120
+          }
+        }
+      }
+    },
+    {
+      "id": "battery",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "battery",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 28,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "voltage_v": 22.4,
+          "current_a": 3.2,
+          "remaining_percent": 78
+        }
+      }
+    },
+    {
+      "id": "battery_partial",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "battery",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 29,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": null,
+          "sample_age_ms": 20,
+          "voltage_v": 22.4,
+          "current_a": null,
+          "remaining_percent": null
+        }
+      }
+    },
+    {
+      "id": "error",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "error",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 30,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "code": "BAD_MESSAGE",
+          "message": "invalid data"
+        }
+      }
+    },
+    {
+      "id": "error_correlated",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "error",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 31,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "code": "WINDOW_EXPIRED",
+          "message": "window expired"
+        }
+      }
+    },
+    {
+      "id": "missing_version",
+      "valid": false,
+      "message": {
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_type",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_drone_id",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_session_id",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_sequence",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_timestamp_ms",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_data",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000
+      }
+    },
+    {
+      "id": "wire_version_2",
+      "valid": false,
+      "message": {
+        "version": 2,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "version_boolean",
+      "valid": false,
+      "message": {
+        "version": true,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "sequence_boolean",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": true,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "sequence_zero",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 0,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "sequence_overflow",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 9007199254740992,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "timestamp_string",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": "1760000000000",
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "timestamp_boolean",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": true,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "invalid_uuid",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "controller-session-uuid",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "unknown_type",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "vstick",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "unknown_action",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "offboard_start",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "missing_altitude",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff"
+        }
+      }
+    },
+    {
+      "id": "old_altitude",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "old_and_new_altitude",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2,
+          "altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "altitude_low",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 0.1
+        }
+      }
+    },
+    {
+      "id": "altitude_high",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 21
+        }
+      }
+    },
+    {
+      "id": "altitude_string",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": "2"
+        }
+      }
+    },
+    {
+      "id": "altitude_bool",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": true
+        }
+      }
+    },
+    {
+      "id": "arm_unexpected_altitude",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "arm",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_target_session_id",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_window_id",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_lease_id",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_forward_m_s",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_right_m_s",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_up_m_s",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_yaw_clockwise_rad_s",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0
+        }
+      }
+    },
+    {
+      "id": "velocity_number_string",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": "0.5",
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_bool",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": true,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_abs_1000",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 1000,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3
+        }
+      }
+    },
+    {
+      "id": "velocity_legacy_axis",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "velocity_body",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 15,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "forward_m_s": 0.8,
+          "right_m_s": 0.2,
+          "up_m_s": 0,
+          "yaw_clockwise_rad_s": 0.3,
+          "left_stick_x": 1
+        }
+      }
+    },
+    {
+      "id": "extension_allowed",
+      "valid": true,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2,
+          "optional_note": "ignored"
+        },
+        "trace_note": "example"
+      }
+    },
+    {
+      "id": "legacy_envelope",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        },
+        "command_id": 7
+      }
+    },
+    {
+      "id": "data_not_object",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": []
+      }
+    },
+    {
+      "id": "state_conflict",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "vehicle_state",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 24,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "connected": true,
+          "armed": true,
+          "in_air": true,
+          "landed": true,
+          "velocity_control_active": true,
+          "velocity_control_ready": true,
+          "failsafe": null,
+          "armable": true,
+          "flight_mode": "OFFBOARD",
+          "status": "connected",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "state_stale",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "vehicle_state",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 24,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 1001,
+          "connected": true,
+          "armed": true,
+          "in_air": true,
+          "landed": false,
+          "velocity_control_active": true,
+          "velocity_control_ready": true,
+          "failsafe": null,
+          "armable": true,
+          "flight_mode": "OFFBOARD",
+          "status": "connected",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "state_legacy_offboard",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "vehicle_state",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 24,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "connected": true,
+          "armed": true,
+          "in_air": true,
+          "landed": false,
+          "velocity_control_active": true,
+          "velocity_control_ready": true,
+          "failsafe": null,
+          "armable": true,
+          "flight_mode": "OFFBOARD",
+          "status": "connected",
+          "relative_altitude_m": 2,
+          "offboard": true
+        }
+      }
+    },
+    {
+      "id": "result_bad_pair",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 18,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "rejected",
+          "code": "ACCEPTED",
+          "message": "ACCEPTED"
+        }
+      }
+    },
+    {
+      "id": "result_success_legacy",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "command_result",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 18,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "request_session_id": "22222222-2222-4222-8222-222222222222",
+          "request_sequence": 11,
+          "status": "accepted",
+          "code": "ACCEPTED",
+          "message": "ACCEPTED",
+          "success": true
+        }
+      }
+    },
+    {
+      "id": "limits_inverted",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "hello",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 1,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": "PX4",
+          "hostname": "px4-drone-01",
+          "ssh_port": 22,
+          "capabilities": [
+            "arm",
+            "disarm",
+            "takeoff",
+            "land",
+            "velocity_control_start",
+            "velocity_control_stop",
+            "velocity_body"
+          ],
+          "limits": {
+            "takeoff_relative_altitude_m": {
+              "min": 5,
+              "max": 2
+            },
+            "velocity_body": {
+              "max_forward_m_s": 1,
+              "max_right_m_s": 1,
+              "max_up_m_s": 1,
+              "max_yaw_rate_rad_s": 0.8,
+              "timeout_ms": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "limits_absent_for_capability",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "hello",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 1,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": "PX4",
+          "hostname": "px4-drone-01",
+          "ssh_port": 22,
+          "capabilities": [
+            "arm",
+            "disarm",
+            "takeoff",
+            "land",
+            "velocity_control_start",
+            "velocity_control_stop",
+            "velocity_body"
+          ],
+          "limits": {
+            "takeoff_relative_altitude_m": {
+              "min": 0.5,
+              "max": 20
+            },
+            "velocity_body": null
+          }
+        }
+      }
+    },
+    {
+      "id": "capability_missing_mode",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "hello",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 1,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": "PX4",
+          "hostname": "px4-drone-01",
+          "ssh_port": 22,
+          "capabilities": [
+            "arm",
+            "disarm",
+            "takeoff",
+            "land",
+            "velocity_control_stop",
+            "velocity_body"
+          ],
+          "limits": {
+            "takeoff_relative_altitude_m": {
+              "min": 0.5,
+              "max": 20
+            },
+            "velocity_body": {
+              "max_forward_m_s": 1,
+              "max_right_m_s": 1,
+              "max_up_m_s": 1,
+              "max_yaw_rate_rad_s": 0.8,
+              "timeout_ms": 300
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "battery_all_unknown",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "battery",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 28,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "voltage_v": null,
+          "current_a": null,
+          "remaining_percent": null
+        }
+      }
+    },
+    {
+      "id": "battery_percentage_high",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "battery",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 28,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 20,
+          "voltage_v": 22.4,
+          "current_a": 3.2,
+          "remaining_percent": 101
+        }
+      }
+    },
+    {
+      "id": "battery_stale",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "battery",
+        "drone_id": "px4-drone-01",
+        "session_id": "11111111-1111-4111-8111-111111111111",
+        "sequence": 28,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "sample_timestamp_ms": 1760000000000,
+          "sample_age_ms": 5001,
+          "voltage_v": 22.4,
+          "current_a": 3.2,
+          "remaining_percent": 78
+        }
+      }
+    },
+    {
+      "id": "oversized",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        },
+        "extension": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "id": "too_deep",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        },
+        "extension": {
+          "nested": {
+            "nested": {
+              "nested": {
+                "nested": {
+                  "nested": {
+                    "nested": {
+                      "nested": {
+                        "nested": {
+                          "nested": {
+                            "nested": {
+                              "nested": {
+                                "nested": {
+                                  "nested": {
+                                    "nested": {
+                                      "nested": {
+                                        "nested": {
+                                          "nested": {}
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "duplicate_key",
+      "valid": false,
+      "raw_utf8": "{\"version\":2,\"version\":2,\"type\":\"action\",\"drone_id\":\"px4-drone-01\",\"session_id\":\"22222222-2222-4222-8222-222222222222\",\"sequence\":11,\"timestamp_ms\":1760000000000,\"data\":{\"target_session_id\":\"11111111-1111-4111-8111-111111111111\",\"window_id\":\"33333333-3333-4333-8333-333333333333\",\"lease_id\":\"44444444-4444-4444-8444-444444444444\",\"action\":\"takeoff\",\"relative_altitude_m\":2}}"
+    },
+    {
+      "id": "nan",
+      "valid": false,
+      "raw_utf8": "{\"version\":2,\"type\":\"action\",\"drone_id\":\"px4-drone-01\",\"session_id\":\"22222222-2222-4222-8222-222222222222\",\"sequence\":11,\"timestamp_ms\":1760000000000,\"data\":{\"target_session_id\":\"11111111-1111-4111-8111-111111111111\",\"window_id\":\"33333333-3333-4333-8333-333333333333\",\"lease_id\":\"44444444-4444-4444-8444-444444444444\",\"action\":\"takeoff\",\"relative_altitude_m\":NaN}}"
+    },
+    {
+      "id": "infinity",
+      "valid": false,
+      "raw_utf8": "{\"version\":2,\"type\":\"action\",\"drone_id\":\"px4-drone-01\",\"session_id\":\"22222222-2222-4222-8222-222222222222\",\"sequence\":11,\"timestamp_ms\":1760000000000,\"data\":{\"target_session_id\":\"11111111-1111-4111-8111-111111111111\",\"window_id\":\"33333333-3333-4333-8333-333333333333\",\"lease_id\":\"44444444-4444-4444-8444-444444444444\",\"action\":\"takeoff\",\"relative_altitude_m\":Infinity}}"
+    },
+    {
+      "id": "overflow_float",
+      "valid": false,
+      "raw_utf8": "{\"version\":2,\"type\":\"action\",\"drone_id\":\"px4-drone-01\",\"session_id\":\"22222222-2222-4222-8222-222222222222\",\"sequence\":11,\"timestamp_ms\":1760000000000,\"data\":{\"target_session_id\":\"11111111-1111-4111-8111-111111111111\",\"window_id\":\"33333333-3333-4333-8333-333333333333\",\"lease_id\":\"44444444-4444-4444-8444-444444444444\",\"action\":\"takeoff\",\"relative_altitude_m\":1e400}}"
+    },
+    {
+      "id": "invalid_utf8",
+      "valid": false,
+      "raw_hex": "fffe"
+    },
+    {
+      "id": "broken_json",
+      "valid": false,
+      "raw_utf8": "{"
+    },
+    {
+      "id": "root_array",
+      "valid": false,
+      "raw_utf8": "[]"
+    },
+    {
+      "id": "session_id_newline",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01",
+        "session_id": "22222222-2222-4222-8222-222222222222\n",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    },
+    {
+      "id": "drone_id_newline",
+      "valid": false,
+      "message": {
+        "version": 1,
+        "type": "action",
+        "drone_id": "px4-drone-01\n",
+        "session_id": "22222222-2222-4222-8222-222222222222",
+        "sequence": 11,
+        "timestamp_ms": 1760000000000,
+        "data": {
+          "target_session_id": "11111111-1111-4111-8111-111111111111",
+          "window_id": "33333333-3333-4333-8333-333333333333",
+          "lease_id": "44444444-4444-4444-8444-444444444444",
+          "action": "takeoff",
+          "relative_altitude_m": 2
+        }
+      }
+    }
+  ]
+}

@@ -124,4 +124,4 @@ async def _broadcast_snapshots(runtime: HubRuntime, clients: set[WebSocket]) -> 
                 except Exception:  # slow observers are never allowed to block control
                     failures.append(client)
             clients.difference_update(failures)
-        await asyncio.sleep(0.2)
+        await asyncio.sleep(0.1)  # 10 Hz, matching the telemetry rate the UI renders

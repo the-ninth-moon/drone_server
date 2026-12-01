@@ -65,23 +65,6 @@ class HubControlTests(unittest.TestCase):
         self.assertEqual(parse_datagram(self.sent[-1][0])["type"], "control_release")
         self.assertIsNone(self.hub.registry.get(DRONE).controller_operator_id)
 
-    def test_reboot_requires_declared_capability_and_releases_control_on_accept(self) -> None:
-        acquire = self.hub.acquire("alice", DRONE)
-        self._result(acquire, lease_id=LEASE)
-        with self.assertRaisesRegex(ControlError, "UNSUPPORTED_ACTION"):
-            self.hub.action("alice", DRONE, "reboot")
-
-        record = self.hub.registry.get(DRONE)
-        record.hello["capabilities"].append("reboot")
-        reboot = self.hub.action("alice", DRONE, "reboot")
-        outbound = parse_datagram(self.sent[-1][0])
-        self.assertEqual(outbound["type"], "action")
-        self.assertEqual(outbound["data"]["action"], "reboot")
-        self._result(reboot)
-        self.assertIsNone(record.controller_operator_id)
-        self.assertIsNone(record.lease_id)
-        self.assertIn("reboot", self.hub.snapshot()[0]["capabilities"])
-
     def test_second_operator_cannot_take_an_active_controller(self) -> None:
         self.hub.acquire("alice", DRONE)
         with self.assertRaisesRegex(ControlError, "OPERATOR_BUSY"):

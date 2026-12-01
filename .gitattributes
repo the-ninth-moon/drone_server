@@ -1,0 +1,9 @@
+# This repository runs on Linux (WSL, on-board computer, SITL host).
+# Keep every text file LF in the working tree so shell scripts keep a usable
+# shebang, and normalise old CRLF blobs on the next checkout.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.pdf binary
+*.a binary
+*.exe binary

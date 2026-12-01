@@ -9,9 +9,29 @@ V1_UDP_HOST="${V1_UDP_HOST:-0.0.0.0}"
 V1_UDP_PORT="${V1_UDP_PORT:-8081}"
 export V1_WEB_HOST V1_WEB_PORT V1_UDP_HOST V1_UDP_PORT
 
+# uvicorn>=0.35 and websockets>=15 require Python 3.9 or newer, so an
+# environment built from an older `python3` (for example Ubuntu 20.04's 3.8)
+# must fail with a clear message instead of a resolution error from pip.
+_python_supported() {
+  "$1" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)'
+}
+
 if [[ ! -x "${PYTHON_BIN}" ]]; then
   echo "Missing V1 Hub environment: ${PYTHON_BIN}" >&2
-  echo "Create it with: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
+  echo "The Hub needs Python 3.9 or newer. Create the environment with one of:" >&2
+  for candidate in python3.13 python3.12 python3.11 python3.10 python3.9 python3; do
+    command -v "${candidate}" >/dev/null 2>&1 || continue
+    if _python_supported "${candidate}"; then
+      echo "  ${candidate} -m venv .venv && .venv/bin/pip install -r requirements.txt" >&2
+      break
+    fi
+  done
+  exit 2
+fi
+
+if ! _python_supported "${PYTHON_BIN}"; then
+  echo "The Hub environment uses $("${PYTHON_BIN}" -V 2>&1), but the dependencies need Python 3.9+." >&2
+  echo "Recreate it, for example: python3.9 -m venv --clear .venv && .venv/bin/pip install -r requirements.txt" >&2
   exit 2
 fi
 

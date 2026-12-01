@@ -1,5 +1,55 @@
 /* Runtime-state colors kept separate from the migrated base theme. */
 .mode-badge.mode-ready { color: #ffc675; background: rgb(255 171 64 / 13%); }
 .mode-badge.mode-active { color: var(--success); background: rgb(0 200 83 / 13%); }
-.drone-marker{display:grid;place-items:center;width:32px;height:32px;border:2px solid #fff;border-radius:50%;background:#1375ff;color:#fff;font:900 17px/1 sans-serif;filter:drop-shadow(0 2px 4px rgb(0 0 0 / 50%));transform:rotate(0deg)}
 .maintenance-row{display:flex;align-items:center;gap:10px}.maintenance-row .btn{flex:0 0 auto}.maintenance-row .hint{line-height:1.3}@media(max-width:560px){.maintenance-row{align-items:flex-start;flex-direction:column}}
+
+/* ------------------------------------------------------------------ map
+   The vehicle marker is a top-view quadcopter whose nose follows the course
+   over ground (the V1 wire contract has no heading field). The ENU mini-map
+   reuses the same glyph as an SVG layer. */
+.map-area > #amap-map { position: absolute; inset: 0; }
+.map-area > .enu-map { position: absolute; inset: 0; z-index: 2; }
+.enu-map {
+  display: block; padding: 0; border: 0; border-radius: 0;
+  background-color: #121a22; background-image: none; overflow: hidden;
+}
+.enu-map::before { content: none; }
+.enu-map.enu-hidden { display: none; }
+
+.drone-marker { position: relative; width: 56px; height: 56px; pointer-events: none; }
+.drone-marker-icon {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  transform-origin: 50% 50%; transition: transform .12s linear; will-change: transform;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 45%));
+}
+.drone-marker-label {
+  position: absolute; top: calc(100% - 4px); left: 50%; transform: translateX(-50%);
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  background: rgb(9 18 30 / 80%); border: 1px solid rgb(120 170 255 / 35%);
+  color: #eaf2ff; font: 700 10px/1.4 var(--mono, monospace);
+}
+
+.drone-glyph { display: block; width: 56px; height: 56px; }
+.glyph-halo { fill: rgb(68 138 255 / 8%); stroke: #448aff; stroke-width: 1.4; opacity: .4; }
+.glyph-rotors ellipse { fill: rgb(214 232 255 / 55%); stroke: #8fb8e8; stroke-width: .8; }
+.glyph-arms line { stroke: #7fa8d8; stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
+.glyph-body { fill: #1375ff; stroke: #ffffff; stroke-width: 1.6; stroke-linejoin: round; }
+.glyph-nose { fill: #ffc675; stroke: #ffffff; stroke-width: .9; stroke-linejoin: round; }
+.glyph-hub { fill: #ffffff; }
+
+.enu-stage { display: block; width: 100%; height: 100%; }
+.enu-grid line { stroke: rgb(111 150 188 / 15%); stroke-width: 1; }
+.enu-origin path { fill: none; stroke: #7fb0ff; stroke-width: 1.6; }
+.enu-origin text { fill: #7fb0ff; font: 600 10px var(--mono, monospace); }
+.enu-track { fill: none; stroke: #448aff; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
+.enu-drone-glyph .glyph-halo { opacity: .45; }
+
+.enu-hud, .enu-scale {
+  position: absolute; bottom: 10px; z-index: 3; pointer-events: none;
+  display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 6px;
+  background: rgb(9 18 30 / 76%); border: 1px solid rgb(120 170 255 / 22%);
+  color: #cfe0f7; font: 600 .72rem/1 var(--mono, monospace);
+}
+.enu-hud { left: 10px; }
+.enu-scale { right: 10px; }
+.enu-scale-bar { display: inline-block; height: 3px; border-radius: 2px; background: #7fb0ff; }

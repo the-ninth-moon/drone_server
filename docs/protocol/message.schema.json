@@ -370,7 +370,6 @@
               "disarm",
               "takeoff",
               "land",
-              "reboot",
               "velocity_control_start",
               "velocity_control_stop",
               "velocity_body"
@@ -625,7 +624,6 @@
             "disarm",
             "takeoff",
             "land",
-            "reboot",
             "velocity_control_start",
             "velocity_control_stop"
           ]
@@ -1113,6 +1111,19 @@
           ],
           "additionalProperties": true
         },
+        "heading_deg": {
+          "$comment": "Required: heading clockwise from north, 0..360, null when the autopilot cannot provide one. Display only; never used for a safety decision.",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "velocity_enu_m_s": {
           "type": "object",
           "properties": {
@@ -1160,7 +1171,8 @@
       },
       "required": [
         "sample_timestamp_ms",
-        "sample_age_ms"
+        "sample_age_ms",
+        "heading_deg"
       ],
       "additionalProperties": true,
       "anyOf": [

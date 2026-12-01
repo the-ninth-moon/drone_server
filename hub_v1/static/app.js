@@ -10,7 +10,40 @@
     ["mapArea", document.querySelector("#map-area")], ["enu", document.querySelector("#enu-map")],
   ]);
   let socket, timer, operatorId = null, controlReady = false, velocityActive = false, velocityReady = false, latestDrones = [], logLines = [];
-  const map = {instance: null, marker: null, track: [], polyline: null, initialized: false};
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  // Top-view quadcopter glyph. The nose wedge points along the icon's local +Y,
+  // so rotating the element by the course angle points it along the track.
+  // DRONE_GLYPH is plain SVG markup so it can be reused inside the map marker
+  // (HTML) and inside the ENU mini-map (<g>) without a nested <svg>.
+  const DRONE_GLYPH = [
+    '<circle class="glyph-halo" cx="28" cy="28" r="22.5"/>',
+    '<g class="glyph-arms">',
+    '<line x1="28" y1="28" x2="14" y2="14"/><line x1="28" y1="28" x2="42" y2="14"/>',
+    '<line x1="28" y1="28" x2="14" y2="42"/><line x1="28" y1="28" x2="42" y2="42"/>',
+    "</g>",
+    '<g class="glyph-rotors">',
+    '<g transform="rotate(45 14 14)"><ellipse cx="14" cy="14" rx="7.6" ry="3.1"/></g>',
+    '<g transform="rotate(-45 42 14)"><ellipse cx="42" cy="14" rx="7.6" ry="3.1"/></g>',
+    '<g transform="rotate(-45 14 42)"><ellipse cx="14" cy="42" rx="7.6" ry="3.1"/></g>',
+    '<g transform="rotate(45 42 42)"><ellipse cx="42" cy="42" rx="7.6" ry="3.1"/></g>',
+    "</g>",
+    '<path class="glyph-body" d="M28 14 L34.6 30.4 Q28 35 21.4 30.4 Z"/>',
+    '<path class="glyph-nose" d="M28 9.8 L32.2 18.2 L23.8 18.2 Z"/>',
+    '<circle class="glyph-hub" cx="28" cy="27" r="2.1"/>',
+  ].join("");
+  const DRONE_ICON = `<svg class="drone-glyph" viewBox="0 0 56 56" aria-hidden="true">${DRONE_GLYPH}</svg>`;
+
+  const map = {
+    instance: null, marker: null, markerIcon: null, markerLabel: null,
+    track: [], polyline: null, initialized: false,
+    enu: null, trackEnu: [],
+    // Course over ground derived from position deltas: the wire contract has no
+    // heading field, so this is the honest thing the map can show.
+    course: {deg: 0, source: null, east: null, north: null, known: false},
+    gpsRefLat: null, gpsRefLon: null,
+  };
 
   const selected = () => ui.drone.value;
   const current = () => latestDrones.find(item => item.drone_id === selected()) || null;
@@ -34,10 +67,8 @@
   }
   function sendAction(action) {
     if (!controlReady) { report("请先取得控制权，并等待机载 lease 就绪。"); return; }
-    if (action === "reboot" && !confirm("确认重启飞控？仅限已上锁且已落地的实机。连接会暂时中断，之后必须重新取得控制权。")) return;
     const payload = {op: "action", drone_id: selected(), action};
     if (action === "takeoff") payload.relative_altitude_m = Number(document.querySelector("#alt").value);
-    if (action === "reboot") zeroVelocity();
     send(payload); log(`发送动作：${action}`);
   }
   function updateControlAvailability(drone) {
@@ -47,12 +78,6 @@
     document.querySelectorAll("[data-action]").forEach(button => { button.disabled = !controlReady; });
     const start = document.querySelector('[data-action="velocity_control_start"]');
     if (start) start.disabled = !controlReady || !velocityReady || velocityActive;
-    const reboot = document.querySelector('[data-action="reboot"]');
-    const rebootReady = Boolean(
-      controlReady && drone?.capabilities?.includes("reboot") && drone?.vehicle_state?.connected === true
-      && drone?.vehicle_state?.landed === true && drone?.vehicle_state?.armed === false && drone?.vehicle_state?.in_air === false,
-    );
-    if (reboot) reboot.disabled = !rebootReady;
     const velocityStatus = document.querySelector("#velocity-status");
     if (velocityActive) { velocityStatus.textContent = "速度控制已启用"; velocityStatus.className = "mode-badge mode-active"; }
     else if (velocityReady) { velocityStatus.textContent = "可进入速度控制"; velocityStatus.className = "mode-badge mode-ready"; }
@@ -89,36 +114,191 @@
       online: drone?.online ? "在线" : "离线",
     };
     for (const [key, value] of Object.entries(values)) { const element = document.querySelector(`[data-info="${key}"]`); if (element) element.textContent = value; }
-    updateReadonlyMap(gps, enu);
+    updateReadonlyMap(gps, enu, state, telemetry);
   }
-  function updateReadonlyMap(gps, enu) {
-    if (map.instance && gps && Number.isFinite(gps.longitude_deg) && Number.isFinite(gps.latitude_deg)) {
-      const position = [gps.longitude_deg, gps.latitude_deg];
-      if (!map.marker) {
-        map.marker = new AMap.Marker({
-          position,
-          content: '<div class="drone-marker" title="无人机当前位置" aria-label="无人机当前位置">▲</div>',
-          offset: new AMap.Pixel(-16, -16),
-          zIndex: 120,
-        });
-        map.instance.add(map.marker);
-        map.instance.setZoomAndCenter(17, position);
-        ui.mapStatus.textContent = "高德地图：正在显示无人机当前位置与本次浏览会话轨迹。";
-      }
-      else map.marker.setPosition(position);
-      const last = map.track.at(-1);
-      if (!last || last[0] !== position[0] || last[1] !== position[1]) {
-        map.track.push(position); if (map.track.length > 2000) map.track.shift();
-        if (!map.polyline) { map.polyline = new AMap.Polyline({path: map.track, strokeColor: "#448aff", strokeWeight: 5}); map.instance.add(map.polyline); }
-        else map.polyline.setPath(map.track);
-      }
+
+  // --- map -----------------------------------------------------------------
+
+  const compass = degrees => (degrees % 360 + 360) % 360;
+  function lerpAngle(from, to, factor) {
+    const delta = ((to - from + 540) % 360) - 180;
+    return compass(from + delta * factor);
+  }
+  function headingText(degrees, known) {
+    return known ? `${compass(degrees).toFixed(0).padStart(3, "0")}°` : "--";
+  }
+  // Course over ground is the fallback for agents that do not report
+  // ``telemetry.heading_deg``: only a real displacement rotates the icon, so
+  // GPS noise while hovering cannot spin it.
+  function updateCourse(source, east, north) {
+    const course = map.course;
+    if (course.source !== source || !Number.isFinite(course.east) || !Number.isFinite(course.north)) {
+      Object.assign(course, {source, east, north});
+      return course.deg;
+    }
+    const deltaEast = east - course.east;
+    const deltaNorth = north - course.north;
+    if (Math.hypot(deltaEast, deltaNorth) < 0.15) return course.deg;
+    const target = compass(Math.atan2(deltaEast, deltaNorth) * 180 / Math.PI);
+    course.deg = lerpAngle(course.deg, target, 0.6);
+    course.known = true;
+    course.east = east; course.north = north;
+    return course.deg;
+  }
+  function gpsToMetres(gps) {
+    if (!Number.isFinite(gps.latitude_deg) || !Number.isFinite(gps.longitude_deg)) return null;
+    if (!Number.isFinite(map.gpsRefLat)) { map.gpsRefLat = gps.latitude_deg; map.gpsRefLon = gps.longitude_deg; }
+    const north = (gps.latitude_deg - map.gpsRefLat) * 111320;
+    const east = (gps.longitude_deg - map.gpsRefLon) * 111320 * Math.cos(map.gpsRefLat * Math.PI / 180);
+    return {east, north};
+  }
+  function buildMarker() {
+    const node = document.createElement("div"); node.className = "drone-marker";
+    const icon = document.createElement("div"); icon.className = "drone-marker-icon"; icon.innerHTML = DRONE_ICON;
+    const label = document.createElement("div"); label.className = "drone-marker-label";
+    node.append(icon, label);
+    map.markerIcon = icon; map.markerLabel = label;
+    return node;
+  }
+  function updateAmapMarker(position, courseDeg, altitudeText) {
+    if (!map.marker) {
+      map.marker = new AMap.Marker({
+        position, content: buildMarker(), offset: new AMap.Pixel(-28, -28), zIndex: 120,
+        title: "无人机位置（图标朝向为航迹向）",
+      });
+      map.instance.add(map.marker);
+      map.instance.setZoomAndCenter(17, position);
+      ui.mapStatus.textContent = "高德地图：只读位置与本次会话轨迹。";
+    } else map.marker.setPosition(position);
+    if (map.markerIcon) map.markerIcon.style.transform = `rotate(${compass(courseDeg)}deg)`;
+    if (map.markerLabel) {
+      map.markerLabel.textContent = altitudeText;
+      map.markerLabel.hidden = !altitudeText;
+    }
+    const last = map.track.at(-1);
+    if (!last || last[0] !== position[0] || last[1] !== position[1]) {
+      map.track.push(position); if (map.track.length > 2000) map.track.shift();
+      if (!map.polyline) {
+        map.polyline = new AMap.Polyline({path: map.track, strokeColor: "#448aff", strokeWeight: 5, strokeOpacity: 0.85});
+        map.instance.add(map.polyline);
+      } else map.polyline.setPath(map.track);
+    }
+  }
+
+  // Local ENU mini-map used when no Amap key is configured (or the map fails).
+  const ENU_VIEW = {width: 480, height: 360, minSpan: 24, maxSpan: 4000};
+  const GRID_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+  function svgElement(name, attributes) {
+    const node = document.createElementNS(SVG_NS, name);
+    for (const [key, value] of Object.entries(attributes || {})) node.setAttribute(key, value);
+    return node;
+  }
+  function ensureEnuStage() {
+    if (map.enu) return map.enu;
+    ui.enu.replaceChildren();
+    const {width, height} = ENU_VIEW;
+    const svg = svgElement("svg", {class: "enu-stage", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "xMidYMid slice"});
+    const grid = svgElement("g", {class: "enu-grid"});
+    const origin = svgElement("g", {class: "enu-origin"});
+    const track = svgElement("polyline", {class: "enu-track", points: ""});
+    const drone = svgElement("g", {class: "enu-drone"});
+    const glyph = svgElement("g", {class: "enu-drone-glyph", transform: "translate(-28 -28)"});
+    glyph.innerHTML = DRONE_GLYPH;
+    drone.append(glyph);
+    svg.append(grid, origin, track, drone);
+    const hud = document.createElement("div"); hud.className = "enu-hud";
+    const scale = document.createElement("div"); scale.className = "enu-scale";
+    ui.enu.append(svg, hud, scale);
+    map.enu = {svg, grid, origin, track, drone, hud, scale};
+    return map.enu;
+  }
+  function renderEnuView(enu, courseDeg, altitudeText) {
+    const east = Number(enu.east), north = Number(enu.north);
+    if (!Number.isFinite(east) || !Number.isFinite(north)) return;
+    const stage = ensureEnuStage();
+    const {width: W, height: H} = ENU_VIEW;
+
+    const last = map.trackEnu.at(-1);
+    if (!last || Math.hypot(last.east - east, last.north - north) > 0.03) {
+      map.trackEnu.push({east, north});
+      if (map.trackEnu.length > 800) map.trackEnu.shift();
+    }
+
+    let span = ENU_VIEW.minSpan;
+    for (const point of map.trackEnu) span = Math.max(span, Math.abs(point.east - east) * 2.1, Math.abs(point.north - north) * 2.1);
+    span = Math.min(span, ENU_VIEW.maxSpan);
+    const pixelsPerMetre = Math.min(W, H) / span;
+    const step = GRID_STEPS.find(candidate => span / candidate <= 6) || GRID_STEPS.at(-1);
+
+    const eastMin = east - (W / 2) / pixelsPerMetre, eastMax = east + (W / 2) / pixelsPerMetre;
+    const northMin = north - (H / 2) / pixelsPerMetre, northMax = north + (H / 2) / pixelsPerMetre;
+    const gridMarkup = [];
+    for (let value = Math.ceil(eastMin / step) * step; value <= eastMax; value += step) {
+      const x = (W / 2 + (value - east) * pixelsPerMetre).toFixed(1);
+      gridMarkup.push(`<line x1="${x}" y1="0" x2="${x}" y2="${H}"/>`);
+    }
+    for (let value = Math.ceil(northMin / step) * step; value <= northMax; value += step) {
+      const y = (H / 2 - (value - north) * pixelsPerMetre).toFixed(1);
+      gridMarkup.push(`<line x1="0" y1="${y}" x2="${W}" y2="${y}"/>`);
+    }
+    stage.grid.innerHTML = gridMarkup.join("");
+
+    const homeX = W / 2 + (0 - east) * pixelsPerMetre;
+    const homeY = H / 2 - (0 - north) * pixelsPerMetre;
+    const homeVisible = homeX > -40 && homeX < W + 40 && homeY > -20 && homeY < H + 20;
+    stage.origin.innerHTML = homeVisible
+      ? `<path d="M${homeX} ${homeY - 6} V${homeY + 6} M${homeX - 6} ${homeY} H${homeX + 6}"/>`
+        + `<text x="${homeX + 9}" y="${homeY + 4}">HOME</text>`
+      : "";
+
+    stage.track.setAttribute("points", map.trackEnu.map(point => (
+      `${(W / 2 + (point.east - east) * pixelsPerMetre).toFixed(1)},`
+      + `${(H / 2 - (point.north - north) * pixelsPerMetre).toFixed(1)}`
+    )).join(" "));
+
+    stage.drone.setAttribute("transform", `translate(${W / 2} ${H / 2}) rotate(${compass(courseDeg)}) scale(1.05)`);
+    stage.hud.textContent = `E ${east.toFixed(1)} · N ${north.toFixed(1)} · U ${Number(enu.up || 0).toFixed(1)} m`
+      + `${altitudeText ? ` · 高度 ${altitudeText}` : ""} · 网格 ${step} m`;
+    stage.hud.title = "ENU 本地坐标（东/北/上），原点为本次 agent session 的定位参考";
+    const barWidth = Math.max(24, step * pixelsPerMetre);
+    stage.scale.innerHTML = `<span class="enu-scale-bar" style="width:${barWidth.toFixed(0)}px"></span><span>${step} m</span>`;
+  }
+
+  function updateReadonlyMap(gps, enu, state, telemetry) {
+    const altitudeText = Number.isFinite(state?.relative_altitude_m) ? `${state.relative_altitude_m.toFixed(1)} m` : "";
+    const gpsReady = Boolean(gps && Number.isFinite(gps.latitude_deg) && Number.isFinite(gps.longitude_deg));
+    const enuReady = Boolean(enu && Number.isFinite(enu.east) && Number.isFinite(enu.north));
+
+    let courseDeg = map.course.deg;
+    if (enuReady) courseDeg = updateCourse("enu", enu.east, enu.north);
+    else if (gpsReady) {
+      const metres = gpsToMetres(gps);
+      if (metres) courseDeg = updateCourse("gps", metres.east, metres.north);
+    }
+    // A vehicle that reports a heading gets its real nose direction; otherwise
+    // the icon shows the course over ground and says so.
+    const reported = telemetry?.heading_deg;
+    const hasHeading = Number.isFinite(reported);
+    const headingDeg = hasHeading ? reported : courseDeg;
+    const label = hasHeading
+      ? `航向 ${headingText(headingDeg, true)}`
+      : `航迹向 ${headingText(headingDeg, map.course.known)}`;
+
+    if (map.instance && gpsReady) {
+      updateAmapMarker([gps.longitude_deg, gps.latitude_deg], headingDeg, altitudeText);
+      ui.enu.classList.add("enu-hidden");
+      ui.mapStatus.textContent = `高德地图：只读位置与本次会话轨迹 · ${label}`;
       return;
     }
-    if (enu && ui.enu) {
-      ui.enu.classList.add("has-position");
-      ui.enu.dataset.position = `ENU 本地轨迹底图\nE ${fmt(enu.east)} m · N ${fmt(enu.north)} m · U ${fmt(enu.up)} m`;
+    if (enuReady) {
+      renderEnuView(enu, headingDeg, altitudeText);
+      ui.enu.classList.remove("enu-hidden");
+      ui.mapStatus.textContent = `ENU 本地轨迹底图（东/北）· ${label}`;
+      return;
     }
+    if (!map.initialized) ui.mapStatus.textContent = "等待位置遥测…";
   }
+
   function loadAmap(key) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script"); script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.ToolBar,AMap.Scale`;
@@ -131,13 +311,19 @@
       if (!config.map?.amap_key) { ui.mapStatus.textContent = "未配置高德 Key：显示 ENU 本地轨迹底图。"; return; }
       await loadAmap(config.map.amap_key);
       const host = document.createElement("div"); host.id = "amap-map"; host.style.cssText = "width:100%;height:100%";
-      ui.mapArea.replaceChildren(host);
+      ui.mapArea.append(host);
       map.instance = new AMap.Map(host, {zoom: 16, center: [118.78, 32.04], viewMode: "2D"});
       map.instance.addControl(new AMap.ToolBar()); map.instance.addControl(new AMap.Scale()); map.initialized = true;
+      ui.enu.classList.add("enu-hidden");
       ui.mapStatus.textContent = "高德地图已加载，等待 V1 GPS 位置。";
       const drone = current();
-      updateReadonlyMap(drone?.telemetry?.gps, drone?.telemetry?.position_enu_m);
+      updateReadonlyMap(drone?.telemetry?.gps, drone?.telemetry?.position_enu_m, drone?.vehicle_state, drone?.telemetry);
     } catch (_) { ui.mapStatus.textContent = "高德地图加载失败：显示 ENU 本地轨迹底图。"; log("地图服务不可用，已降级为 ENU 底图。"); }
+  }
+  function resetMapTrack() {
+    map.track = []; map.trackEnu = [];
+    map.course = {deg: 0, source: null, east: null, north: null, known: false};
+    if (map.polyline) map.polyline.setPath([]);
   }
   function handleSnapshot(drones) {
     latestDrones = drones; updateDeviceSelector(drones); updateClients(drones);
@@ -172,7 +358,7 @@
   document.querySelector("#acquire").onclick = () => { if (selected()) send({op: "acquire", drone_id: selected()}); else report("请先等待无人机注册。"); };
   document.querySelector("#release").onclick = () => { zeroVelocity(); if (selected()) send({op: "release", drone_id: selected()}); };
   document.querySelectorAll("[data-action]").forEach(button => { button.onclick = () => sendAction(button.dataset.action); button.disabled = true; });
-  ui.drone.onchange = () => { zeroVelocity(); updateControlAvailability(current()); fillInfo(current()); };
+  ui.drone.onchange = () => { zeroVelocity(); resetMapTrack(); updateControlAvailability(current()); fillInfo(current()); };
   joystick("#joystick-left", (x, y) => { axis.yaw_clockwise_rad_s = x * limits.yaw_clockwise_rad_s; axis.up_m_s = y * limits.up_m_s; });
   joystick("#joystick-right", (x, y) => { axis.right_m_s = x * limits.right_m_s; axis.forward_m_s = y * limits.forward_m_s; });
   addEventListener("visibilitychange", () => { if (document.hidden) zeroVelocity(); }); addEventListener("beforeunload", zeroVelocity);

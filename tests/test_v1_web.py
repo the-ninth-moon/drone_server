@@ -53,12 +53,15 @@ class WebAdapterTests(unittest.TestCase):
 
         static_root = Path(__file__).resolve().parents[1] / "hub_v1" / "static"
         app_js = (static_root / "app.js").read_text(encoding="utf-8")
+        index_html = (static_root / "index.html").read_text(encoding="utf-8")
         self.assertIn("/ws/v1", app_js)
         self.assertIn("drone-marker", app_js)
         self.assertIn("setZoomAndCenter", app_js)
-        self.assertIn('data-action="reboot"', (static_root / "index.html").read_text(encoding="utf-8"))
-        self.assertIn("确认重启飞控", app_js)
-        self.assertIn("飞行轨迹 / 地图", (static_root / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("飞行轨迹 / 地图", index_html)
+        # V1 does not carry a reboot action: maintenance stays on the onboard channel.
+        self.assertNotIn('data-action="reboot"', index_html)
+        self.assertNotIn("reboot", app_js)
+        self.assertNotIn("reboot", index_html)
 
 
 if __name__ == "__main__":

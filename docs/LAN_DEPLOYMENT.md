@@ -11,7 +11,7 @@
 
 ```bash
 cd ~/drone_server
-python3 -m venv .venv
+python3.9 -m venv .venv          # 需要 Python 3.9+（3.8 装不上 uvicorn>=0.35）
 .venv/bin/pip install -r requirements.txt
 ./scripts/run_v1_hub.sh
 ```

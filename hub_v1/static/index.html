@@ -25,7 +25,7 @@
         <div class="button-grid"><button id="acquire" class="btn btn-primary">取得控制权</button><button id="release" class="btn">释放控制权</button></div>
         <div class="button-grid"><button data-action="arm" class="btn btn-success">解锁</button><button data-action="disarm" class="btn btn-warning">上锁</button><button data-action="velocity_control_start" class="btn btn-primary">进入速度控制</button><button data-action="velocity_control_stop" class="btn">退出速度控制</button></div>
         <div class="takeoff-row"><label for="alt">起飞高度（m）</label><input id="alt" type="number" min="0.5" max="20" value="2" step="0.1"><button data-action="takeoff" class="btn btn-success">起飞</button><button data-action="land" class="btn btn-danger">降落</button></div>
-        <div class="maintenance-row"><button data-action="reboot" class="btn btn-warning" title="仅实机、已上锁且已落地时可用">重启飞控</button><span class="hint">实机维护动作；执行后需重新取得控制权。</span></div>
+        <p class="hint">飞控重启与固件维护走机载维护通道（ROS / SSH），不在本界面、也不经过 V1 协议。</p>
       </section>
       <section class="panel-section joystick-section info-card">
         <div class="section-heading"><h2>虚拟摇杆</h2><span id="velocity-status" class="mode-badge">等待速度控制</span></div>

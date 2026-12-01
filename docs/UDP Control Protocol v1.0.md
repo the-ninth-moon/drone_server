@@ -26,7 +26,7 @@
 
 agent 中只有 PX4 适配核心连接 MAVSDK；网络桥接使用 ROS /drone/*。ROS 内部的 Offboard 命名可保留，外部协议使用 velocity_control_start/stop。
 
-首版支持多机注册与观察、每机一个有效控制者，以及受限的实机飞控重启维护动作；不定义集群同步、视频、航线、地图目标、云台、返航或紧急停桨。
+首版支持多机注册与观察、每机一个有效控制者；不定义集群同步、视频、航线、地图目标、云台、返航、紧急停桨或飞控重启。
 
 ## 3. 传输、注册与连接
 
@@ -140,9 +140,10 @@ agent 维护至多一个 holder_session_id 和随机 lease_id。它们与 agent 
 | disarm | 无 | landed=true 且 in_air=false；已上锁则 already_satisfied；禁止空中上锁 |
 | takeoff | relative_altitude_m | 已解锁、地面、armable=true；不得隐式 arm；已在空中拒绝新起飞 |
 | land | 无 | 先阻止非零速度/模式重入并归零，再请求降落；已落地返回 already_satisfied |
-| reboot | 无 | 仅 agent 在 hello.capabilities 声明时可用；新鲜已连接、landed=true、in_air=false、armed=false；先归零，实机飞控接受后必须释放 lease，操作者重新取得控制权；SITL 不得声明该能力 |
 | velocity_control_start | 无 | 已解锁、在空中、velocity_control_ready=true；已经 active 返回 already_satisfied |
 | velocity_control_stop | 无 | 归零并退出速度控制；已 inactive 返回 already_satisfied |
+
+飞控重启等维护操作**不属于本协议**：通过机载维护通道（ROS `/drone/control/reboot`、SSH 或现场操作）完成，不经过 Hub，也不产生 V1 报文。
 
 起飞高度必须为有限正数，且在 hello.limits.takeoff_relative_altitude_m 范围内，越界拒绝，不静默截断。该高度指起飞地面参考面的竖直高度；relative_altitude_m 遥测必须使用同一参考面。适配器必须验证飞控 Home 高度与此参考一致，或完成转换；无法建立参考则拒绝起飞。
 
@@ -222,7 +223,7 @@ agent 仅在 active=true、ready=true、armed=true、in_air=true 且不在降落
 
 role 固定 vehicle_agent；vehicle 是 1–32 字符的适配平台名；hostname 1–64 字符，ssh_port 可选 1..65535。
 
-capabilities 是实际支持的 action 名和 velocity_body 的去重数组，最多 8 项；不可用能力不得宣称可用。声明 velocity_body 时必须同时声明 velocity_control_start/stop/land。SITL 不得声明 reboot；实机也仅在具备 `/drone/control/reboot` 且能执行地面上锁检查时声明。此能力是适配器支持性，不代表当前已解锁或可执行。
+capabilities 是实际支持的 action 名和 velocity_body 的去重数组，最多 8 项；不可用能力不得宣称可用。声明 velocity_body 时必须同时声明 velocity_control_start/stop/land。此能力是适配器支持性，不代表当前已解锁或可执行。
 
 limits 必填 takeoff_relative_altitude_m 和 velocity_body。不支持对应能力时相关 limits 为 null；支持时必须为对象。高度 min/max 为 0.5..20 m 且 min<=max；四轴上限各为大于 0、小于 1000 的有限数，timeout_ms=300。能力/有效限值变化通过新 hello 发布，客户端下一次输入按新限值执行，不等待 UI 更新。
 
@@ -235,6 +236,10 @@ Hub 以接收时刻起的本机 elapsed 加上 sample_age_ms 判断过期，跨�
 vehicle_state 建议 5 Hz，字段 connected 必须为 boolean；armed、in_air、landed、velocity_control_active、velocity_control_ready、failsafe、armable 必填且可为 boolean 或 null；flight_mode 为字符串或 null；status 为 starting/connected/disconnected/degraded；relative_altitude_m 为有限数或 null。断开/状态过期时清空依赖飞控的字段为 null，connected=false 或 status=degraded；不伪造 failsafe=false。landed 与 in_air 都已知时不得同时为 true，过渡阶段允许二者为 false。
 
 telemetry 建议 10 Hz：position_enu_m、velocity_enu_m_s、gps 为可选完整分组；至少一组有有效数据，否则不发送。ENU 字段 east/north/up；gps 含 latitude_deg、longitude_deg、absolute_altitude_m。ENU 原点为当前 agent session 的本地定位参考，重定位需开始新 agent session 并释放控制，不默默改变坐标含义。
+
+`heading_deg` **必填**：机头朝向，0..360，自北顺时针旋转；飞控给不出可信航向时写 `null`（不得留空字段、不得填 0 冒充正北）。它只用于显示，不参与任何安全判断——窗口、租约、速度方向、前置条件都不读它。旧实现即使忽略该字段也不影响控制安全，但会让界面退化为由位置变化推算的航迹向。
+
+> 修订记录 v1.1（一次性修订）：本轮把 `heading_deg` 加入 telemetry 的必填项（允许 null），并同步更新 Schema、fixtures、Hub、drone_ws agent 与 sim_uav。§14 规定新增必填项需要提高 wire version；按项目决定，本次作为 1.x 内的唯一例外保留 wire `version=1`，此后任何必填字段或语义变更一律升到 2。
 
 battery 建议 1 Hz，voltage_v（>=0）、current_a（带符号，放电为正）、remaining_percent（0..100）均必填但允许 null；至少一个有效值，否则不发送。温度、电芯等不属于首版必填数据。
 

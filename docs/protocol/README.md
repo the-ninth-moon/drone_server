@@ -4,8 +4,9 @@
 
 | 文件 | 用途 |
 |---|---|
+| [V1 协议图解.html](<./V1 协议图解.html>) | 图文导览：拓扑、一次完整会话、窗口/租约/去重三个机制、sim_uav 实例（浏览器直接打开，无外部依赖） |
 | [message.schema.json](./message.schema.json) | Draft 2020-12 消息结构，14 种 type；实现不得把 unknown 字段解释为新动作 |
-| [fixtures.json](./fixtures.json) | 92 条完整报文用例，含期望是否通过静态校验 |
+| [fixtures.json](./fixtures.json) | 93 条完整报文用例，含期望是否通过静态校验 |
 | [validate_contract.py](./validate_contract.py) | 离线验证格式、字节上限、深度、Schema 和无状态语义 |
 | [行为验收.md](./行为验收.md) | 跨消息、时间、飞控和 Hub 的运行行为要求 |
 

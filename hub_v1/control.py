@@ -64,8 +64,6 @@ class HubControl:
                 pending.result = data
                 if pending.kind == "control_acquire" and data["status"] in {"accepted", "already_satisfied"}:
                     record.lease_id = data.get("lease_id")
-                if pending.kind == "action:reboot" and data["status"] == "accepted":
-                    record.controller_operator_id, record.lease_id = None, None
         elif kind == "heartbeat_response" and data["request_session_id"] == self.session_id:
             if not data["lease_active"]:
                 record.lease_id = None

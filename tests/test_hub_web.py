@@ -127,6 +127,15 @@ class ServedAssets(unittest.TestCase):
         # No rad/s on the wire any more (B-unit in contract §10).
         self.assertNotIn("yaw_clockwise_rad_s", index + app_js)
 
+    def test_every_element_the_script_looks_up_exists(self):
+        import re
+        index = (STATIC / "index.html").read_text(encoding="utf-8")
+        app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+        ids = set(re.findall(r'querySelector\("#([A-Za-z0-9_-]+)"\)', app_js))
+        self.assertTrue(ids)
+        missing = sorted(item for item in ids if 'id="%s"' % item not in index)
+        self.assertEqual(missing, [], "app.js queries elements missing from index.html")
+
 
 if __name__ == "__main__":
     unittest.main()

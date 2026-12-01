@@ -1,16 +1,35 @@
-# V1 文档索引
+# 文档索引
 
-| 文档 | 用途 |
-|---|---|
-| [**UDP Control Protocol v2.0**](./UDP%20Control%20Protocol%20v2.0.md) | **当前权威合同**：12 种报文、能力即数据、命令/任务、状态六组、扩展规则、一致性验收 |
-| [protocol/v2/](./protocol/v2/README.md) | 合同的机器可读部分：schema、220 条向量、离线校验器、`behavior.md` |
-| [协议 v2 构思](./PROTOCOL_V2_CONCEPT.md) | 设计取舍与被否决的选项（已拍板，保留作为决策记录） |
-| [切 V2 之前的评审报告](./REVIEW_BEFORE_V2.md) | 事实基线、6 个卡点、6 个疑惑、7 个待决策（评审稿，已归档为背景） |
-| [V2 架构提案](./ARCHITECTURE_V2.md) | 代码怎么拆：共享 core、sim 作为参考实现、迁移路线（提案，未实现） |
-| [UDP Control Protocol v1.0](./UDP%20Control%20Protocol%20v1.0.md) | 唯一权威协议合同：信封、全部消息、状态机、错误码和安全语义 |
-| [V1 协议图解](./protocol/V1%20协议图解.html) | 图文导览：拓扑、时序、三机制（单文件 HTML） |
-| [V1 控制命令格式速查](./V1%20控制命令格式速查.md) | 动作、摇杆速度、取得/释放控制权的 JSON 最小格式 |
-| [protocol/](./protocol/README.md) | JSON Schema、合法/非法 fixtures 与离线校验工具 |
-| [V1 局域网 Hub](./V1_LAN_HUB.md) | Hub 的 HTTP/WebSocket 接口和网页控制台 |
-| [局域网部署](./LAN_DEPLOYMENT.md) | 局域网启动、服务化和上线检查 |
-| [公网接入边界](./PUBLIC_EDGE.md) | 后续云端接入必须保持的控制安全边界 |
+一份合同，两个仓库，一个参考实现。
+
+| 文档 | 给谁看 | 内容 |
+|---|---|---|
+| [**UDP Control Protocol v2.0**](./UDP%20Control%20Protocol%20v2.0.md) | 所有人 | **权威合同**：12 种报文、窗口/租约、命令与任务、状态六组、扩展规则、验收等级 |
+| [**实机接入指南**](./AGENT_INTEGRATION.md) | 写机载端的人 | 照着这份实现 agent：状态机、前置条件、三个最容易写错的坑、对齐流程 |
+| [protocol/v2/](./protocol/v2/README.md) | 写校验器的人 | Schema、222 条向量、离线校验器、`behavior.md`（62 条带编号的时序规则） |
+| [架构](./ARCHITECTURE.md) | 维护者 | 两个仓库怎么分层、为什么共享一份 `contract.py` |
+| [局域网部署](./LAN_DEPLOYMENT.md) | 部署运维 | 装、起、验证、排障 |
+| [公网边界](./PUBLIC_EDGE.md) | 做云端的人 | 为什么 v2 明确不认证，以及公网接入必须做什么 |
+
+## 两个仓库
+
+| 仓库 | 角色 | 状态 |
+|---|---|---|
+| `drone_server` | Hub + 网页控制台 | v2，已实现 |
+| `sim_uav` | 参考 agent（模拟无人机）+ 一致性验收工具 | v2，已实现 |
+
+对齐判据只有一条：**L1（222 条向量）+ L2（12 个场景）全绿**。
+
+```bash
+# 合同自检（不需要任何服务）
+python3 docs/protocol/v2/validate.py
+
+# 起 Hub（网页 8080，agent UDP 8081）
+./scripts/run_hub.sh
+
+# 起参考 agent（另开终端，在 sim_uav 仓库）
+python3 -m sim_uav
+
+# 黑盒验收任意 agent（不启动 Hub，工具自己当假 Hub）
+python3 sim_uav/tools/conformance.py --agent 127.0.0.1:8090 --listen 0.0.0.0:8081
+```

@@ -19,11 +19,13 @@ class DroneRegistry:
     def online(self, record: DroneRecord, now: float) -> bool:
         return now - record.last_seen_at <= self._offline_after_s
 
-    def register_hello(self, message: dict, address: Address, now: float) -> tuple[DroneRecord, bool]:
-        """Register hello; return ``(record, restarted)``.
+    def register_hello(self, message: dict, address: Address,
+                       now: float) -> tuple[DroneRecord, bool]:
+        """Register a hello; return ``(record, restarted)``.
 
-        An active distinct session at another address is a conflict rather than
-        an implicit reassignment of a human's control target.
+        B103: a new session invalidates the old lease, the old state and every
+        pending request.  B104: a second live session at another address is a
+        conflict, not an implicit reassignment of a human's control target.
         """
         drone_id, session_id = message["drone_id"], message["session_id"]
         record = self._records.get(drone_id)
@@ -31,6 +33,7 @@ class DroneRegistry:
             record = DroneRecord(drone_id, address, session_id, message["data"], now)
             self._records[drone_id] = record
             return record, False
+
         restarted = session_id != record.agent_session_id
         if restarted and self.online(record, now) and address != record.address:
             record.conflict_addresses.add(address)
@@ -43,7 +46,10 @@ class DroneRegistry:
             record.latest_window_id = None
             record.latest_window_at = None
             record.lease_id = None
-            record.controller_operator_id = None
+            record.operator_id = None
+            record.lease_granted_at = None
+            record.state = None
+            record.state_at = None
             record.conflict_addresses.clear()
             record.pending.clear()
         else:

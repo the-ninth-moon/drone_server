@@ -81,7 +81,9 @@
 - **B414** 任务运行期间，A 必须每 ≤2 s 更新 `state.task`。H 超过 2 s 未见有效 `state.task` → 标"进度未知"，**不得**因此中止任务。
 - **B415** 任务无论以成功、失败还是取消结束，都必须发 `result`。
 - **B416** `goto` 的到达判据：水平距离 ≤ `capabilities.goto.acceptance_radius_m`，且高度误差 ≤ 同一半径。
-- **B417** 参数超限（超过 `capabilities` 声明的限值）必须整条拒绝并回 `OUT_OF_RANGE`，**禁止**静默裁剪后执行。
+- **B417** 参数超限（超过 `capabilities` 声明的限值）必须整条拒绝，**禁止**静默裁剪后执行。报错通道按报文种类区分：
+  - `command` / `authority`（有 `id`）→ `result{status:"rejected", code:"OUT_OF_RANGE"}`；
+  - `velocity`（采样，无 `id`）→ 丢弃整条 + 发限频 `error{OUT_OF_RANGE}`（同一 `code` ≤1 条/秒），**不得**因为"没有 result 可回"就改成裁剪执行。
 
 ---
 
@@ -104,7 +106,7 @@
 - **B506** H 连续 3 s 未收到 `state` → 按 B105 判离线。
 - **B507** 定位不可用（室内、无星）时，`pose.position_enu_m` 与 `pose.velocity_enu_m_s` 允许为 `null`，但 `heading_deg` 字段必须存在（值可为 `null`）。接收方**禁止**因此判报文非法。
 - **B508** A 必须声明它实际会发的组（`hello.reports`）；发了未声明的组是协议错误，H 应记日志并忽略该组。
-- **B509** `state` 中的 `facts.control.active` 表示速度通道状态，必须与 `velocity` 是否被接受一致：通道关闭时收到 `velocity` → `CONTROL_INACTIVE`。
+- **B509** `state` 中的 `facts.control.active` 表示速度通道状态，必须与 `velocity` 是否被接受一致。通道关闭时收到 `velocity` → **静默丢弃并记日志**，不发 `error`、不发 `result`。理由：`velocity(stop)` 与在途采样必然在网络上交叉，回 error 只会制造噪声。租约缺失时的 `velocity` 同样静默丢弃（B304 的 `result` 只适用于请求）。
 
 ---
 
@@ -174,7 +176,7 @@
 | 7 | `goto` 任务全程 | `state.task` 每 ≤2 s 更新，`percent` 单调不减，终态 `success` | B414, B416 |
 | 8 | 任务中发 `abort` | 旧任务 `result{cancelled}`，速度归零，保持悬停 | B409, B411 |
 | 9 | 停发 `heartbeat` 3 s | 100 ms 内速度归零、`state.facts.control.active=false`、`event{AUTHORITY_LOST}`、新命令 `LEASE_NOT_HELD` | B302, B303 |
-| 10 | 发超限 `velocity` | `OUT_OF_RANGE`（或 `result{rejected}`），**不得**裁剪执行 | B417 |
+| 10 | 发超限 `velocity`（或超限 `command`） | 超限采样被丢弃且**没有任何运动**，并收到限频 `error{OUT_OF_RANGE}`；超限命令收到 `result{rejected, OUT_OF_RANGE}` | B417 |
 | 11 | 静默 3 s 后恢复 | H 判离线；恢复需重新 `hello` + 重新 `grant`；旧 `lease_id` 无效 | B105, B306 |
 | 12 | 发带 `x-` 字段/能力/事件的报文 | 不被拒绝 | 合同 §7 扩展规则 |
 

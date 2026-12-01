@@ -1,4 +1,4 @@
-"""FastAPI/WebSocket adapter around the framework-independent V1 Hub."""
+"""FastAPI/WebSocket adapter around the framework-independent Hub."""
 
 from __future__ import annotations
 
@@ -14,12 +14,13 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import contract
 from .control import ControlError
 from .runtime import HubRuntime
 
-# Project-authorized migration of the JavaScript key from the former control
-# console. Deployments may override it with a domain-restricted V1_AMAP_KEY.
-_LEGACY_AMAP_KEY = "9cfad912233774b8e63d7bb5db45be21"
+SNAPSHOT_INTERVAL_S = 0.1
+# Public JavaScript map key; deployments override it with HUB_AMAP_KEY.
+_DEFAULT_AMAP_KEY = "9cfad912233774b8e63d7bb5db45be21"
 
 
 def create_app(runtime: HubRuntime | None = None) -> FastAPI:
@@ -38,7 +39,7 @@ def create_app(runtime: HubRuntime | None = None) -> FastAPI:
                 await broadcaster
             await runtime.stop()
 
-    app = FastAPI(title="Drone V1 LAN Hub", version="1.0", lifespan=lifespan)
+    app = FastAPI(title="Drone LAN Hub", version="2.0", lifespan=lifespan)
     static_root = Path(__file__).with_name("static")
     app.mount("/static", StaticFiles(directory=static_root), name="static")
 
@@ -52,21 +53,17 @@ def create_app(runtime: HubRuntime | None = None) -> FastAPI:
 
     @app.get("/api/v1/config")
     async def frontend_config():
-        """Public browser configuration; V1 control secrets never appear here."""
-        amap_key = os.getenv("V1_AMAP_KEY", _LEGACY_AMAP_KEY)
-        return JSONResponse({
-            "map": {
-                "provider": "amap" if amap_key else "enu_grid",
-                # JavaScript map keys are necessarily visible to browsers.
-                "amap_key": amap_key,
-            }
-        })
+        amap_key = os.getenv("HUB_AMAP_KEY") or os.getenv("V1_AMAP_KEY", _DEFAULT_AMAP_KEY)
+        return JSONResponse({"map": {
+            "provider": "amap" if amap_key else "enu_grid",
+            "amap_key": amap_key,
+        }})
 
     @app.websocket("/ws/v1")
     async def control_socket(websocket: WebSocket):
         await websocket.accept()
         clients.add(websocket)
-        operator_id = f"web-{uuid.uuid4()}"
+        operator_id = "web-%s" % uuid.uuid4()
         await websocket.send_json({"type": "operator_session", "operator_id": operator_id})
         await websocket.send_json({"type": "snapshot", "drones": runtime.control.snapshot()})
         try:
@@ -75,8 +72,10 @@ def create_app(runtime: HubRuntime | None = None) -> FastAPI:
                 try:
                     request = json.loads(raw)
                     response = _handle_browser_request(runtime, operator_id, request)
-                except (ValueError, TypeError, ControlError) as exc:
+                except ControlError as exc:
                     response = {"type": "error", "code": str(exc)}
+                except (ValueError, TypeError):
+                    response = {"type": "error", "code": "BAD_REQUEST"}
                 await websocket.send_json(response)
         except WebSocketDisconnect:
             pass
@@ -90,27 +89,41 @@ def create_app(runtime: HubRuntime | None = None) -> FastAPI:
 def _handle_browser_request(runtime: HubRuntime, operator_id: str, request: dict) -> dict:
     operation, drone_id = request.get("op"), request.get("drone_id")
     if not isinstance(operation, str) or not isinstance(drone_id, str):
-        raise ValueError("BAD_REQUEST")
+        raise ControlError("BAD_REQUEST")
+
     if operation == "acquire":
-        pending = runtime.control.acquire(operator_id, drone_id)
-    elif operation == "release":
-        pending = runtime.control.release(operator_id, drone_id)
-        return {"type": "accepted", "op": operation, "sequence": pending.sequence if pending else None}
-    elif operation == "action":
+        pending = runtime.control.grant(operator_id, drone_id)
+        return {"type": "pending", "op": operation, "id": pending.request_id}
+
+    if operation == "release":
+        pending = runtime.control.revoke(operator_id, drone_id)
+        return {"type": "accepted", "op": operation,
+                "id": pending.request_id if pending else None}
+
+    if operation == "command":
         action = request.get("action")
         if not isinstance(action, str):
-            raise ValueError("BAD_REQUEST")
-        parameters = {"relative_altitude_m": request["relative_altitude_m"]} if action == "takeoff" and "relative_altitude_m" in request else {}
-        pending = runtime.control.action(operator_id, drone_id, action, **parameters)
-    elif operation == "velocity":
-        axes = {name: request.get(name) for name in ("forward_m_s", "right_m_s", "up_m_s", "yaw_clockwise_rad_s")}
-        if not all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in axes.values()):
-            raise ValueError("BAD_REQUEST")
-        runtime.control.velocity(operator_id, drone_id, **axes)
+            raise ControlError("BAD_REQUEST")
+        params = request.get("params")
+        if params is None:
+            params = {}
+        if not isinstance(params, dict):
+            raise ControlError("BAD_PARAMS")
+        pending = runtime.control.command(operator_id, drone_id, action, params)
+        return {"type": "pending", "op": operation, "id": pending.request_id,
+                "action": action}
+
+    if operation == "velocity":
+        axes = {}
+        for name in ("forward_m_s", "right_m_s", "up_m_s", "yaw_rate_deg_s"):
+            value = request.get(name, 0.0)
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise ControlError("BAD_REQUEST")
+            axes[name] = float(value)
+        runtime.control.velocity(operator_id, drone_id, axes)
         return {"type": "accepted", "op": operation}
-    else:
-        raise ValueError("UNSUPPORTED_OPERATION")
-    return {"type": "pending", "op": operation, "sequence": pending.sequence}
+
+    raise ControlError("UNSUPPORTED_OPERATION")
 
 
 async def _broadcast_snapshots(runtime: HubRuntime, clients: set[WebSocket]) -> None:
@@ -121,7 +134,10 @@ async def _broadcast_snapshots(runtime: HubRuntime, clients: set[WebSocket]) -> 
             for client in clients:
                 try:
                     await asyncio.wait_for(client.send_json(payload), timeout=0.1)
-                except Exception:  # slow observers are never allowed to block control
+                except Exception:  # slow observers must never block control
                     failures.append(client)
             clients.difference_update(failures)
-        await asyncio.sleep(0.1)  # 10 Hz, matching the telemetry rate the UI renders
+        await asyncio.sleep(SNAPSHOT_INTERVAL_S)
+
+
+__all__ = ["create_app", "contract"]

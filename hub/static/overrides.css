@@ -53,3 +53,28 @@
 .enu-hud { left: 10px; }
 .enu-scale { right: 10px; }
 .enu-scale-bar { display: inline-block; height: 3px; border-radius: 2px; background: #7fb0ff; }
+
+/* ------------------------------------------------------------------ task
+   GOTO panel: local ENU target, progress from state.task (contract §5.10). */
+.task-card .goto-grid {
+  display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center;
+  margin-bottom: 8px;
+}
+.task-card .goto-grid label { font-size: .78rem; color: #cfe0f7; }
+.task-card .goto-grid input {
+  width: 100%; padding: 5px 7px; border-radius: 6px; border: 1px solid rgb(120 170 255 / 25%);
+  background: rgb(9 18 30 / 60%); color: #eaf2ff; font: 600 .8rem var(--mono, monospace);
+}
+.task-card .progress {
+  height: 6px; margin-top: 8px; border-radius: 999px; overflow: hidden;
+  background: rgb(120 170 255 / 15%);
+}
+.task-card .progress-bar {
+  height: 100%; width: 0; border-radius: 999px; background: var(--success, #00c853);
+  transition: width .15s linear;
+}
+
+/* Goal marker on the ENU mini-map. */
+.enu-goal circle { fill: rgb(255 198 117 / 18%); stroke: #ffc675; stroke-width: 2; }
+.enu-goal text { fill: #ffc675; font: 600 10px var(--mono, monospace); }
+.enu-goal-line { stroke: #ffc675; stroke-width: 1.2; stroke-dasharray: 5 5; opacity: .55; }

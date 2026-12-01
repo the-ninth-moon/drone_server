@@ -311,9 +311,9 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 - **是采样不是请求**：无 `id`、无 ack、无去重。重发无害，丢一帧只丢一帧（B803）。
 - 坐标系：机体系 FRD，`forward`=机头方向，`right`=右，`up`=上，单位 m/s；`yaw_rate_deg_s` 顺时针为正。
 - 打开/关闭通道用命令：`command{action:"velocity", params:{op:"start"|"stop"}}`。
-- 通道关闭时收到 `velocity` → `CONTROL_INACTIVE`（B509）。
+- 通道关闭时收到 `velocity` → **静默丢弃**（记日志），不发 `error`：`stop` 与在途采样必然在网络上交叉，回 error 只会制造噪声（B509）。
 - 样本只在其 `window_id` 有效期内有效；过期必须归零（B802）。
-- 超限整条拒绝，不裁剪（B417）。
+- **超限整条拒绝，不裁剪**：`command` 走 `result{rejected, OUT_OF_RANGE}`；`velocity` 没有 `result` 可回，走**限频** `error{OUT_OF_RANGE}`（≤1 条/秒）并丢弃该帧（B417）。
 
 ### 5.10 `state` — 状态（一条消息、六组 + 一个可选组）
 
@@ -552,7 +552,7 @@ python3 sim_uav/tools/conformance.py --agent 192.168.1.20:8090 --drone-id px4-01
 | 维护 | `reboot`（v1.1 已删） | 不设 | 带外通道 |
 | 认证 | 无 | 无（预留 `auth` 字段，不校验） | 网络层解决 |
 
-v1 文档在 v2 落地后归档到 `docs/legacy/v1/`，只作历史参考，**不再具有合同效力**。
+v1 的文档已从仓库删除（避免两套合同并存）。需要查阅时用 `git show v1.1:'docs/UDP Control Protocol v1.0.md'`，两个仓库都保留了 `v1.1` tag。
 
 ---
 

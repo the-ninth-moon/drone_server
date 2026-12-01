@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>无人机综合控制中心 · V1</title>
+  <title>无人机综合控制中心</title>
   <link rel="stylesheet" href="/static/control.css">
   <link rel="stylesheet" href="/static/overrides.css">
 </head>
@@ -11,7 +11,7 @@
   <main class="container">
     <section class="panel left-panel">
       <header class="title-row">
-        <div><p class="eyebrow">UDP CONTROL PROTOCOL V1</p><h1>无人机控制中心</h1></div>
+        <div><p class="eyebrow">UDP CONTROL PROTOCOL V2.0</p><h1>无人机控制中心</h1></div>
         <span id="hub-status" class="status-indicator offline">连接中</span>
       </header>
       <section class="panel-section info-card">
@@ -23,9 +23,21 @@
       <section class="panel-section info-card control-card">
         <h2>飞行控制</h2><p id="feedback" class="command-feedback" role="status">请先取得控制权。</p>
         <div class="button-grid"><button id="acquire" class="btn btn-primary">取得控制权</button><button id="release" class="btn">释放控制权</button></div>
-        <div class="button-grid"><button data-action="arm" class="btn btn-success">解锁</button><button data-action="disarm" class="btn btn-warning">上锁</button><button data-action="velocity_control_start" class="btn btn-primary">进入速度控制</button><button data-action="velocity_control_stop" class="btn">退出速度控制</button></div>
+        <div class="button-grid"><button data-action="arm" class="btn btn-success">解锁</button><button data-action="disarm" class="btn btn-warning">上锁</button><button data-action="velocity" data-velocity-op="start" class="btn btn-primary">进入速度控制</button><button data-action="velocity" data-velocity-op="stop" class="btn">退出速度控制</button></div>
         <div class="takeoff-row"><label for="alt">起飞高度（m）</label><input id="alt" type="number" min="0.5" max="20" value="2" step="0.1"><button data-action="takeoff" class="btn btn-success">起飞</button><button data-action="land" class="btn btn-danger">降落</button></div>
-        <p class="hint">飞控重启与固件维护走机载维护通道（ROS / SSH），不在本界面、也不经过 V1 协议。</p>
+        <p class="hint">维护（重启、固件）走机载维护通道（ROS / SSH），不在本界面、也不经过本协议。</p>
+      </section>
+      <section class="panel-section info-card task-card">
+        <div class="section-heading"><h2>任务 · GOTO</h2><span id="task-phase" class="mode-badge">空闲</span></div>
+        <div class="goto-grid">
+          <label for="goto-east">东（m）</label><input id="goto-east" type="number" value="10" step="1">
+          <label for="goto-north">北（m）</label><input id="goto-north" type="number" value="0" step="1">
+          <label for="goto-up">相对高度（m）</label><input id="goto-up" type="number" value="3" step="0.5">
+          <label for="goto-speed">速度（m/s）</label><input id="goto-speed" type="number" value="2" step="0.5">
+        </div>
+        <div class="button-grid"><button id="goto-run" class="btn btn-primary">执行 GOTO</button><button id="abort" class="btn btn-danger">中止任务</button></div>
+        <div class="progress"><div id="task-progress" class="progress-bar" style="width:0%"></div></div>
+        <p class="hint">坐标是相对起飞点的本地 ENU；任务进度来自机载端 <code>state.task</code>。</p>
       </section>
       <section class="panel-section joystick-section info-card">
         <div class="section-heading"><h2>虚拟摇杆</h2><span id="velocity-status" class="mode-badge">等待速度控制</span></div>
@@ -34,9 +46,8 @@
           <div class="joystick-container"><div id="joystick-left" class="joystick-base" aria-label="高度与偏航摇杆"><div class="joystick-stick"></div></div><p class="joystick-label">高度 / 偏航</p></div>
           <div class="joystick-container"><div id="joystick-right" class="joystick-base" aria-label="前进与横移摇杆"><div class="joystick-stick"></div></div><p class="joystick-label">前进 / 横移</p></div>
         </div>
-        <div class="axis-readout"><span>前后 <output data-axis="forward_m_s">0.00</output></span><span>左右 <output data-axis="right_m_s">0.00</output></span><span>上下 <output data-axis="up_m_s">0.00</output></span><span>偏航 <output data-axis="yaw_clockwise_rad_s">0.00</output></span></div>
+        <div class="axis-readout"><span>前后 <output data-axis="forward_m_s">0.00</output></span><span>左右 <output data-axis="right_m_s">0.00</output></span><span>上下 <output data-axis="up_m_s">0.00</output></span><span>偏航 <output data-axis="yaw_rate_deg_s">0.00</output></span></div>
       </section>
-      <section class="panel-section info-card status-log-section"><h2>系统日志</h2><pre id="status-log" class="log-display">等待网页连接…</pre></section>
     </section>
     <section class="panel right-panel">
       <section class="panel-section map-area-section info-card">
@@ -44,9 +55,10 @@
         <div id="map-area" class="map-area"><div id="enu-map" class="enu-map">等待位置遥测…</div></div>
       </section>
       <section class="telemetry-grid">
-        <article class="panel-section info-card telemetry-card"><h2>无人机信息</h2><dl id="drone-info-display" class="info-display telemetry-list"><div><dt>状态</dt><dd data-info="status">--</dd></div><div><dt>飞行模式</dt><dd data-info="flight_mode">--</dd></div><div><dt>相对高度</dt><dd data-info="altitude">--</dd></div><div><dt>控制状态</dt><dd data-info="control">--</dd></div></dl></article>
+        <article class="panel-section info-card telemetry-card"><h2>无人机信息</h2><dl id="drone-info-display" class="info-display telemetry-list"><div><dt>状态</dt><dd data-info="status">--</dd></div><div><dt>飞行模式</dt><dd data-info="flight_mode">--</dd></div><div><dt>相对高度</dt><dd data-info="altitude">--</dd></div><div><dt>控制状态</dt><dd data-info="control">--</dd></div><div><dt>定位</dt><dd data-info="fix">--</dd></div></dl></article>
         <article class="panel-section info-card telemetry-card"><h2>位置与电池</h2><dl class="info-display telemetry-list"><div><dt>GPS</dt><dd data-info="gps">--</dd></div><div><dt>ENU</dt><dd data-info="enu">--</dd></div><div><dt>电池</dt><dd data-info="battery">--</dd></div><div><dt>在线状态</dt><dd data-info="online">--</dd></div></dl></article>
       </section>
+      <section class="panel-section info-card status-log-section"><h2>事件与结果</h2><pre id="status-log" class="log-display">等待网页连接…</pre></section>
     </section>
   </main>
   <script src="/static/app.js"></script>

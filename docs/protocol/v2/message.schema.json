@@ -1,0 +1,1687 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:uav:udp-control-protocol:v2.0",
+  "title": "UDP Control Protocol v2.0 — wire version 2",
+  "description": "Structure only. Windows, lease, task lifecycle, freshness and ordering are behavioral rules and live in behavior.md. Receivers must ignore unknown envelope fields and unknown data fields, must reject unknown values of known enums, and must never reply to an error message.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2
+    },
+    "type": {
+      "enum": [
+        "hello",
+        "bye",
+        "window",
+        "heartbeat",
+        "authority",
+        "command",
+        "ack",
+        "result",
+        "velocity",
+        "state",
+        "event",
+        "error"
+      ]
+    },
+    "drone_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "session_id": {
+      "$ref": "#/$defs/uuid4"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "timestamp_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "type",
+    "drone_id",
+    "session_id",
+    "sequence",
+    "timestamp_ms",
+    "data"
+  ],
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "hello"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/hello"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "bye"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/bye"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "window"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/window"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "heartbeat"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/heartbeat"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "authority"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/authority"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "command"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/command"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ack"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/ack"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "result"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/result"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "velocity"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/velocity"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "state"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/state"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "event"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "error"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "uuid4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$"
+    },
+    "age_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "enu_vec": {
+      "type": "object",
+      "properties": {
+        "east": {
+          "type": "number"
+        },
+        "north": {
+          "type": "number"
+        },
+        "up": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "east",
+        "north",
+        "up"
+      ],
+      "additionalProperties": true
+    },
+    "code": {
+      "enum": [
+        "ACCEPTED",
+        "ALREADY_SATISFIED",
+        "UNSUPPORTED_VERSION",
+        "UNSUPPORTED_MESSAGE",
+        "UNSUPPORTED_ACTION",
+        "BAD_MESSAGE",
+        "OUT_OF_RANGE",
+        "TARGET_MISMATCH",
+        "SESSION_MISMATCH",
+        "LEASE_BUSY",
+        "LEASE_NOT_HELD",
+        "LEASE_INVALID",
+        "WINDOW_EXPIRED",
+        "REQUEST_CONFLICT",
+        "NOT_CONNECTED",
+        "STATE_UNAVAILABLE",
+        "NOT_ARMABLE",
+        "NOT_ARMED",
+        "NOT_AIRBORNE",
+        "ALREADY_AIRBORNE",
+        "NOT_LANDED",
+        "CONTROL_NOT_READY",
+        "CONTROL_INACTIVE",
+        "LANDING_IN_PROGRESS",
+        "BUSY",
+        "RESOURCE_EXHAUSTED",
+        "SERVICE_UNAVAILABLE",
+        "EXECUTION_FAILED",
+        "RESULT_UNKNOWN",
+        "TASK_PREEMPTED",
+        "TASK_TIMEOUT"
+      ]
+    },
+    "event_code": {
+      "enum": [
+        "HELLO_ACCEPTED",
+        "LINK_LOST",
+        "LINK_RESTORED",
+        "AUTHORITY_GRANTED",
+        "AUTHORITY_LOST",
+        "ARMED",
+        "DISARMED",
+        "TAKEOFF_STARTED",
+        "TAKEOFF_COMPLETED",
+        "LANDING_STARTED",
+        "LANDING_COMPLETED",
+        "TASK_STARTED",
+        "TASK_ARRIVED",
+        "TASK_FAILED",
+        "TASK_CANCELLED",
+        "LOW_BATTERY",
+        "FAILSAFE_ENGAGED",
+        "FAILSAFE_CLEARED",
+        "GPS_DEGRADED",
+        "GPS_RESTORED",
+        "CONTROL_OVERRUN"
+      ]
+    },
+    "hello": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "const": "vehicle_agent"
+        },
+        "vehicle": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "firmware": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "serial": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "required": [
+            "model",
+            "firmware"
+          ],
+          "additionalProperties": true
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "capabilities": {
+          "$ref": "#/$defs/capabilities"
+        },
+        "reports": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "facts",
+              "pose",
+              "battery",
+              "gps",
+              "home",
+              "task",
+              "link"
+            ]
+          }
+        },
+        "events": {
+          "type": "boolean"
+        },
+        "timing": {
+          "type": "object",
+          "properties": {
+            "window_ms": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 1000
+            },
+            "window_period_ms": {
+              "type": "integer",
+              "minimum": 20,
+              "maximum": 500
+            },
+            "lease_ttl_ms": {
+              "type": "integer",
+              "minimum": 500,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "window_ms",
+            "window_period_ms",
+            "lease_ttl_ms"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "role",
+        "vehicle",
+        "hostname",
+        "capabilities",
+        "reports",
+        "events",
+        "timing"
+      ],
+      "additionalProperties": true
+    },
+    "capabilities": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "arm": {
+          "type": "object"
+        },
+        "disarm": {
+          "type": "object"
+        },
+        "takeoff": {
+          "type": "object",
+          "properties": {
+            "relative_altitude_m": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 120
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 120
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "relative_altitude_m"
+          ],
+          "additionalProperties": true
+        },
+        "land": {
+          "type": "object"
+        },
+        "velocity": {
+          "type": "object",
+          "properties": {
+            "max_forward_m_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            },
+            "max_right_m_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            },
+            "max_up_m_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            },
+            "max_yaw_rate_deg_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 360
+            }
+          },
+          "required": [
+            "max_forward_m_s",
+            "max_right_m_s",
+            "max_up_m_s",
+            "max_yaw_rate_deg_s"
+          ],
+          "additionalProperties": true
+        },
+        "goto": {
+          "type": "object",
+          "properties": {
+            "frames": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "wgs84",
+                  "enu"
+                ]
+              }
+            },
+            "max_distance_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            "max_speed_m_s": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 50
+            },
+            "acceptance_radius_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "frames",
+            "max_distance_m",
+            "max_speed_m_s",
+            "acceptance_radius_m"
+          ],
+          "additionalProperties": true
+        },
+        "abort": {
+          "type": "object"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "required": [
+        "abort"
+      ]
+    },
+    "bye": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "shutdown",
+            "restart",
+            "fatal",
+            "operator"
+          ]
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "window": {
+      "type": "object",
+      "properties": {
+        "window_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "valid_for_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "window_id",
+        "valid_for_ms"
+      ],
+      "additionalProperties": true
+    },
+    "heartbeat": {
+      "type": "object",
+      "properties": {
+        "target_session_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "window_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid4"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lease_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid4"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "target_session_id",
+        "window_id",
+        "lease_id"
+      ],
+      "additionalProperties": true
+    },
+    "authority": {
+      "type": "object",
+      "properties": {
+        "target_session_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "op": {
+          "enum": [
+            "grant",
+            "revoke"
+          ]
+        },
+        "operator_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "lease_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "lease_ttl_ms": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 10000
+        },
+        "window_id": {
+          "$ref": "#/$defs/uuid4"
+        }
+      },
+      "required": [
+        "target_session_id",
+        "id",
+        "op",
+        "window_id",
+        "lease_id"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "grant"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "operator_id",
+              "lease_ttl_ms"
+            ]
+          },
+          "else": {
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "operator_id"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "lease_ttl_ms"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "target_session_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "kind": {
+          "enum": [
+            "discrete",
+            "task"
+          ]
+        },
+        "action": {
+          "enum": [
+            "arm",
+            "disarm",
+            "takeoff",
+            "land",
+            "velocity",
+            "goto",
+            "abort"
+          ]
+        },
+        "params": {
+          "type": "object"
+        },
+        "window_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/uuid4"
+        }
+      },
+      "required": [
+        "target_session_id",
+        "id",
+        "kind",
+        "action",
+        "params",
+        "window_id",
+        "lease_id"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "arm",
+                  "disarm",
+                  "land",
+                  "abort"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "discrete"
+              },
+              "params": {
+                "type": "object",
+                "maxProperties": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "takeoff"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "discrete"
+              },
+              "params": {
+                "$ref": "#/$defs/params_takeoff"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "velocity"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "discrete"
+              },
+              "params": {
+                "$ref": "#/$defs/params_velocity"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "goto"
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "task"
+              },
+              "params": {
+                "$ref": "#/$defs/params_goto"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "params_takeoff": {
+      "type": "object",
+      "properties": {
+        "relative_altitude_m": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 120
+        }
+      },
+      "required": [
+        "relative_altitude_m"
+      ],
+      "additionalProperties": true
+    },
+    "params_velocity": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "enum": [
+            "start",
+            "stop"
+          ]
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": true
+    },
+    "params_goto": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "speed_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        },
+        "yaw_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "additionalProperties": true
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "frame": {
+          "enum": [
+            "wgs84",
+            "enu"
+          ]
+        }
+      },
+      "required": [
+        "frame"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "frame": {
+                "const": "wgs84"
+              }
+            },
+            "required": [
+              "frame"
+            ]
+          },
+          "then": {
+            "required": [
+              "latitude_deg",
+              "longitude_deg"
+            ],
+            "properties": {
+              "latitude_deg": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude_deg": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "relative_altitude_m": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 120
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "east_m",
+              "north_m",
+              "up_m"
+            ],
+            "properties": {
+              "east_m": {
+                "type": "number"
+              },
+              "north_m": {
+                "type": "number"
+              },
+              "up_m": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/request_id"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": true
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "status": {
+          "enum": [
+            "success",
+            "already_satisfied",
+            "rejected",
+            "failed",
+            "cancelled",
+            "unknown"
+          ]
+        },
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "code",
+        "message"
+      ],
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "success"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "code": {
+                "const": "ACCEPTED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "already_satisfied"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "code": {
+                "const": "ALREADY_SATISFIED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "cancelled"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "code": {
+                "const": "TASK_PREEMPTED"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "unknown"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "code": {
+                "const": "RESULT_UNKNOWN"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "velocity": {
+      "type": "object",
+      "properties": {
+        "target_session_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "window_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "lease_id": {
+          "$ref": "#/$defs/uuid4"
+        },
+        "forward_m_s": {
+          "type": "number",
+          "exclusiveMinimum": -30,
+          "exclusiveMaximum": 30
+        },
+        "right_m_s": {
+          "type": "number",
+          "exclusiveMinimum": -30,
+          "exclusiveMaximum": 30
+        },
+        "up_m_s": {
+          "type": "number",
+          "exclusiveMinimum": -30,
+          "exclusiveMaximum": 30
+        },
+        "yaw_rate_deg_s": {
+          "type": "number",
+          "exclusiveMinimum": -360,
+          "exclusiveMaximum": 360
+        }
+      },
+      "required": [
+        "target_session_id",
+        "window_id",
+        "lease_id",
+        "forward_m_s",
+        "right_m_s",
+        "up_m_s",
+        "yaw_rate_deg_s"
+      ],
+      "additionalProperties": true
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "pose": {
+          "$ref": "#/$defs/pose"
+        },
+        "battery": {
+          "$ref": "#/$defs/battery"
+        },
+        "gps": {
+          "$ref": "#/$defs/gps"
+        },
+        "home": {
+          "$ref": "#/$defs/home"
+        },
+        "task": {
+          "$ref": "#/$defs/task"
+        },
+        "link": {
+          "$ref": "#/$defs/link"
+        }
+      },
+      "required": [
+        "facts",
+        "pose"
+      ],
+      "additionalProperties": true
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "connected": {
+          "type": "boolean"
+        },
+        "armed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "in_air": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "landed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "armable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "failsafe": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "mode": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "relative_altitude_m": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "control": {
+          "type": "object",
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "ready": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "active",
+            "ready"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "age_ms",
+        "connected",
+        "armed",
+        "in_air",
+        "landed",
+        "armable",
+        "failsafe",
+        "mode",
+        "relative_altitude_m",
+        "control"
+      ],
+      "additionalProperties": true,
+      "not": {
+        "properties": {
+          "in_air": {
+            "const": true
+          },
+          "landed": {
+            "const": true
+          }
+        },
+        "required": [
+          "in_air",
+          "landed"
+        ]
+      }
+    },
+    "pose": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "heading_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "position_enu_m": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/enu_vec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "velocity_enu_m_s": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/enu_vec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roll_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "pitch_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "age_ms",
+        "heading_deg",
+        "position_enu_m",
+        "velocity_enu_m_s"
+      ],
+      "additionalProperties": true
+    },
+    "battery": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "remaining_percent": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "voltage_v": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_a": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -1000,
+              "maximum": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "temperature_c": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -60,
+              "maximum": 150
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "age_ms",
+        "remaining_percent",
+        "voltage_v",
+        "current_a"
+      ],
+      "additionalProperties": true,
+      "anyOf": [
+        {
+          "properties": {
+            "remaining_percent": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "properties": {
+            "voltage_v": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "properties": {
+            "current_a": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "gps": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "latitude_deg": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude_deg": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "absolute_altitude_m": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 20000
+        },
+        "fix_type": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "satellites": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "hdop": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "age_ms",
+        "latitude_deg",
+        "longitude_deg",
+        "absolute_altitude_m",
+        "fix_type"
+      ],
+      "additionalProperties": true
+    },
+    "home": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "type": "null"
+        },
+        "latitude_deg": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude_deg": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "altitude_m": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 20000
+        }
+      },
+      "required": [
+        "age_ms",
+        "latitude_deg",
+        "longitude_deg",
+        "altitude_m"
+      ],
+      "additionalProperties": true
+    },
+    "task": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "action": {
+          "const": "goto"
+        },
+        "phase": {
+          "enum": [
+            "starting",
+            "executing",
+            "finishing"
+          ]
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "started_at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "age_ms",
+        "id",
+        "action",
+        "phase",
+        "percent",
+        "started_at_ms"
+      ],
+      "additionalProperties": true
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "age_ms": {
+          "$ref": "#/$defs/age_ms"
+        },
+        "rssi_dbm": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": -150,
+              "maximum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 60000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "loss_percent": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "age_ms"
+      ],
+      "additionalProperties": true
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "code": {
+          "$ref": "#/$defs/event_code"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ]
+        },
+        "at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "task_id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "detail": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "severity",
+        "at_ms"
+      ],
+      "additionalProperties": true
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "request_id": {
+          "$ref": "#/$defs/request_id"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

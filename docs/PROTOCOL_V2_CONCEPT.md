@@ -1,6 +1,8 @@
 # 协议 v2 构思（草案，待拍板）
 
-状态：**构思稿，未实现，未定稿**。这份文件只回答一个问题：我们要交给别人对齐的那份协议，长什么样。
+状态：**已拍板（P1–P13 全部按建议，含 5 条细节修订），正式合同已产出** → [`UDP Control Protocol v2.0.md`](./UDP%20Control%20Protocol%20v2.0.md)。
+
+本文保留作为**决策记录**：它回答了"为什么是这些形状"，以及每个选项被否决的理由。实现以正式合同为准，不以本文为准。
 
 范围：从今以后只维护两个仓库——`drone_server`（Hub + 网页）和 `sim_uav`（参考 agent）。`drone_ws` 里的实机桥接降级为"第三方实现之一"，不再是我们的协议参照物，也不阻塞 v2。
 
@@ -265,7 +267,7 @@
     "home": { "age_ms": null, "latitude_deg": 32.040991, "longitude_deg": 118.780881,
               "altitude_m": 12.0 },
     "task": { "age_ms": 120, "id": "c-9f3a", "action": "goto",
-              "phase": "enroute", "percent": 62, "started_at_ms": 1796128994200 }
+              "phase": "executing", "percent": 62, "started_at_ms": 1796128994200 }
   } }
 ```
 
@@ -286,7 +288,7 @@
 - 未知值一律 `null`，**永远不许编造**（v1 的核心红线，保留）。
 - 上限 10 Hz；连续 3 s 未收到 `state` → Hub 判离线，禁止新命令，控制权失效。
 - `facts.control.active` = 速度通道开着；`ready` = 具备开通道的前置条件（已解锁、空中、非 failsafe）。
-- `task.phase ∈ {start, executing, finishing}`；细节（"正在爬升"）走 `event`。
+- `task.phase ∈ {starting, executing, finishing}`；细节（"正在爬升"）走 `event`。
 
 ### 4.7 `event` —— 边
 
@@ -297,12 +299,12 @@
 ```
 
 - 只发一次，**不重传、不确认、可丢**。丢了的后果必须能靠 `state` 补上：**任何事件都不得是唯一的信息来源**（硬规则）。
-- 码表封闭（P11 待定），首批：
+- 码表封闭（P11 待定），首批 21 个：
   - 会话：`HELLO_ACCEPTED`、`LINK_LOST`、`LINK_RESTORED`
   - 授权：`AUTHORITY_GRANTED`、`AUTHORITY_LOST`
   - 飞行：`ARMED`、`DISARMED`、`TAKEOFF_STARTED`、`TAKEOFF_COMPLETED`、`LANDING_STARTED`、`LANDING_COMPLETED`
   - 任务：`TASK_STARTED`、`TASK_ARRIVED`、`TASK_FAILED`、`TASK_CANCELLED`
-  - 告警：`LOW_BATTERY`、`FAILSAFE_ENGAGED`、`GPS_DEGRADED`、`CONTROL_OVERRUN`
+  - 告警与恢复：`LOW_BATTERY`、`FAILSAFE_ENGAGED`、`FAILSAFE_CLEARED`、`GPS_DEGRADED`、`GPS_RESTORED`、`CONTROL_OVERRUN`
 - `severity ∈ {info, warning, critical}`；Hub 只对 `warning/critical` 弹窗。
 
 ### 4.8 `error` / `bye`
@@ -415,7 +417,7 @@ L2 的场景清单（每个都是可自动判定的一句话）：
 | 状态 | `vehicle_state` + `telemetry` + `battery` 三条 | `state` 一条六组，每组 `age_ms` | 客户端合并逻辑砍掉 |
 | 新鲜度字段 | `sample_timestamp_ms` + `sample_age_ms` | 只留 `age_ms` | 少一个冗余字段 |
 | 新增状态内容 | — | `home`、`gps.fix_type/satellites/hdop`、`task`、`roll/pitch` | 地图能画 Home；能判断 GPS 能不能用 |
-| 事件通道 | 无 | `event`（19 类码 + `x-` 扩展） | UI 不再靠"上一次高度"猜起飞完没完 |
+| 事件通道 | 无 | `event`（21 类码 + `x-` 扩展） | UI 不再靠"上一次高度"猜起飞完没完 |
 | 角速度单位 | `rad/s` | `deg/s` | 全协议统一 |
 | 结果状态 | `accepted` | `success`（语义同）+ 新增 `cancelled` | 任务需要"被中止"这个终态 |
 | 窗口/租约参数 | 硬编码 300/100/3000 | 默认同值，`hello.timing` 可放宽 | P10 |

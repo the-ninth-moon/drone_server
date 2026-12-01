@@ -1,5 +1,24 @@
 # 协议机器可读资料
 
+**当前权威合同是 v2.0**：[UDP Control Protocol v2.0](../UDP%20Control%20Protocol%20v2.0.md)，机器可读部分在 [`v2/`](./v2/README.md)。下面 v1 的条目全部为**历史材料**，不再具有合同效力，归档到 `docs/legacy/v1/` 后仅供查阅。
+
+## v2（当前）
+
+| 文件 | 用途 |
+|---|---|
+| [v2/README.md](./v2/README.md) | 三层校验怎么跑、怎么加规则、与实现的关系 |
+| [v2/message.schema.json](./v2/message.schema.json) | Draft 2020-12，12 种 type |
+| [v2/fixtures.json](./v2/fixtures.json) | 222 条向量（97 合法 / 125 非法），标明必须死在哪一层 |
+| [v2/validate.py](./v2/validate.py) | 离线校验 wire / schema / semantics + 覆盖率检查 |
+| [v2/make_fixtures.py](./v2/make_fixtures.py) | 向量生成器 |
+| [v2/behavior.md](./v2/behavior.md) | 时序与故障规则，每条带 `B` 编号 |
+
+```bash
+python3 docs/protocol/v2/validate.py     # PASS: 222 vectors
+```
+
+## v1（历史，勿用于新实现）
+
 规范正文：[UDP Control Protocol v1.0](../UDP%20Control%20Protocol%20v1.0.md)。文档名和线上字段均为 **version=1**；不兼容旧手机报文。
 
 | 文件 | 用途 |

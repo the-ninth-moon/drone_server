@@ -1,0 +1,6562 @@
+{
+  "contract": "udp-control-protocol-v2.0",
+  "wire_version": 2,
+  "generated_by": "make_fixtures.py",
+  "layers": {
+    "wire": "datagram framing: size, utf-8, json, nesting, duplicate keys",
+    "schema": "structure and closed enums",
+    "semantics": "stateless cross-field rules from behavior.md"
+  },
+  "cases": [
+    {
+      "id": "hello_full",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_minimal",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "BenchNode",
+            "firmware": "2.0.0"
+          },
+          "hostname": "bench-node-01",
+          "capabilities": {
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose"
+          ],
+          "events": false,
+          "timing": {
+            "window_ms": 1000,
+            "window_period_ms": 500,
+            "lease_ttl_ms": 10000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_x_extension_capability",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "PX4",
+            "firmware": "1.15.0"
+          },
+          "hostname": "px4-01",
+          "capabilities": {
+            "abort": {},
+            "x-dji-gimbal": {
+              "pitch_range_deg": [
+                -90,
+                30
+              ]
+            }
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "gps",
+            "link"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 500,
+            "window_period_ms": 200,
+            "lease_ttl_ms": 5000
+          }
+        }
+      }
+    },
+    {
+      "id": "window_default",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 12,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "valid_for_ms": 300
+        }
+      }
+    },
+    {
+      "id": "window_max_validity",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 13,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "valid_for_ms": 1000
+        }
+      }
+    },
+    {
+      "id": "heartbeat_holding_lease",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "heartbeat_idle",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": null
+        }
+      }
+    },
+    {
+      "id": "heartbeat_before_first_window",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": null,
+          "lease_id": null
+        }
+      }
+    },
+    {
+      "id": "authority_grant",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-7",
+          "op": "grant",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000,
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "authority_revoke",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-8",
+          "op": "revoke",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "command_arm",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0001",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_disarm",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0007",
+          "kind": "discrete",
+          "action": "disarm",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_takeoff",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0002",
+          "kind": "discrete",
+          "action": "takeoff",
+          "params": {
+            "relative_altitude_m": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_land",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0008",
+          "kind": "discrete",
+          "action": "land",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_velocity_start",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0003",
+          "kind": "discrete",
+          "action": "velocity",
+          "params": {
+            "op": "start"
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_velocity_stop",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0009",
+          "kind": "discrete",
+          "action": "velocity",
+          "params": {
+            "op": "stop"
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_abort",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0004",
+          "kind": "discrete",
+          "action": "abort",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_wgs84",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0005",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "wgs84",
+              "latitude_deg": 32.042,
+              "longitude_deg": 118.782,
+              "relative_altitude_m": 5.0
+            },
+            "speed_m_s": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_enu",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0006",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "enu",
+              "east_m": 40.0,
+              "north_m": -10.0,
+              "up_m": 5.0
+            }
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_with_speed_and_yaw",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0010",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "wgs84",
+              "latitude_deg": -33.8688,
+              "longitude_deg": 151.2093,
+              "relative_altitude_m": 30.0
+            },
+            "speed_m_s": 4.5,
+            "yaw_deg": 270.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "ack",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "ack_with_unknown_field",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 35,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "x-note": "forward compatible"
+        }
+      }
+    },
+    {
+      "id": "result_success",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "success",
+          "code": "ACCEPTED",
+          "message": "at 2.0 m",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "result_already_satisfied",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 36,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0001",
+          "status": "already_satisfied",
+          "code": "ALREADY_SATISFIED",
+          "message": "already armed"
+        }
+      }
+    },
+    {
+      "id": "result_rejected",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 37,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0011",
+          "status": "rejected",
+          "code": "BUSY",
+          "message": "task c-0005 running"
+        }
+      }
+    },
+    {
+      "id": "result_failed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 38,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0012",
+          "status": "failed",
+          "code": "TASK_TIMEOUT",
+          "message": "no progress for 30 s"
+        }
+      }
+    },
+    {
+      "id": "result_cancelled",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 39,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0005",
+          "status": "cancelled",
+          "code": "TASK_PREEMPTED",
+          "message": "preempted by c-0013"
+        }
+      }
+    },
+    {
+      "id": "result_unknown",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 41,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0014",
+          "status": "unknown",
+          "code": "RESULT_UNKNOWN",
+          "message": "link lost"
+        }
+      }
+    },
+    {
+      "id": "result_code_accepted",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9accept",
+          "status": "success",
+          "code": "ACCEPTED",
+          "message": "accepted"
+        }
+      }
+    },
+    {
+      "id": "result_code_already_satisfied",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9alread",
+          "status": "already_satisfied",
+          "code": "ALREADY_SATISFIED",
+          "message": "already_satisfied"
+        }
+      }
+    },
+    {
+      "id": "result_code_unsupported_version",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9unsupp",
+          "status": "failed",
+          "code": "UNSUPPORTED_VERSION",
+          "message": "unsupported_version"
+        }
+      }
+    },
+    {
+      "id": "result_code_unsupported_message",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9unsupp",
+          "status": "failed",
+          "code": "UNSUPPORTED_MESSAGE",
+          "message": "unsupported_message"
+        }
+      }
+    },
+    {
+      "id": "result_code_unsupported_action",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9unsupp",
+          "status": "failed",
+          "code": "UNSUPPORTED_ACTION",
+          "message": "unsupported_action"
+        }
+      }
+    },
+    {
+      "id": "result_code_bad_message",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9bad_me",
+          "status": "failed",
+          "code": "BAD_MESSAGE",
+          "message": "bad_message"
+        }
+      }
+    },
+    {
+      "id": "result_code_out_of_range",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9out_of",
+          "status": "failed",
+          "code": "OUT_OF_RANGE",
+          "message": "out_of_range"
+        }
+      }
+    },
+    {
+      "id": "result_code_target_mismatch",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9target",
+          "status": "failed",
+          "code": "TARGET_MISMATCH",
+          "message": "target_mismatch"
+        }
+      }
+    },
+    {
+      "id": "result_code_session_mismatch",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9sessio",
+          "status": "failed",
+          "code": "SESSION_MISMATCH",
+          "message": "session_mismatch"
+        }
+      }
+    },
+    {
+      "id": "result_code_lease_busy",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9lease_",
+          "status": "failed",
+          "code": "LEASE_BUSY",
+          "message": "lease_busy"
+        }
+      }
+    },
+    {
+      "id": "result_code_lease_not_held",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9lease_",
+          "status": "failed",
+          "code": "LEASE_NOT_HELD",
+          "message": "lease_not_held"
+        }
+      }
+    },
+    {
+      "id": "result_code_lease_invalid",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9lease_",
+          "status": "failed",
+          "code": "LEASE_INVALID",
+          "message": "lease_invalid"
+        }
+      }
+    },
+    {
+      "id": "result_code_window_expired",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9window",
+          "status": "failed",
+          "code": "WINDOW_EXPIRED",
+          "message": "window_expired"
+        }
+      }
+    },
+    {
+      "id": "result_code_request_conflict",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9reques",
+          "status": "failed",
+          "code": "REQUEST_CONFLICT",
+          "message": "request_conflict"
+        }
+      }
+    },
+    {
+      "id": "result_code_not_connected",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9not_co",
+          "status": "failed",
+          "code": "NOT_CONNECTED",
+          "message": "not_connected"
+        }
+      }
+    },
+    {
+      "id": "result_code_state_unavailable",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9state_",
+          "status": "failed",
+          "code": "STATE_UNAVAILABLE",
+          "message": "state_unavailable"
+        }
+      }
+    },
+    {
+      "id": "result_code_not_armable",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9not_ar",
+          "status": "failed",
+          "code": "NOT_ARMABLE",
+          "message": "not_armable"
+        }
+      }
+    },
+    {
+      "id": "result_code_not_armed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9not_ar",
+          "status": "failed",
+          "code": "NOT_ARMED",
+          "message": "not_armed"
+        }
+      }
+    },
+    {
+      "id": "result_code_not_airborne",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9not_ai",
+          "status": "failed",
+          "code": "NOT_AIRBORNE",
+          "message": "not_airborne"
+        }
+      }
+    },
+    {
+      "id": "result_code_already_airborne",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9alread",
+          "status": "failed",
+          "code": "ALREADY_AIRBORNE",
+          "message": "already_airborne"
+        }
+      }
+    },
+    {
+      "id": "result_code_not_landed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9not_la",
+          "status": "failed",
+          "code": "NOT_LANDED",
+          "message": "not_landed"
+        }
+      }
+    },
+    {
+      "id": "result_code_control_not_ready",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9contro",
+          "status": "failed",
+          "code": "CONTROL_NOT_READY",
+          "message": "control_not_ready"
+        }
+      }
+    },
+    {
+      "id": "result_code_control_inactive",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9contro",
+          "status": "failed",
+          "code": "CONTROL_INACTIVE",
+          "message": "control_inactive"
+        }
+      }
+    },
+    {
+      "id": "result_code_landing_in_progress",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9landin",
+          "status": "failed",
+          "code": "LANDING_IN_PROGRESS",
+          "message": "landing_in_progress"
+        }
+      }
+    },
+    {
+      "id": "result_code_busy",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9busy",
+          "status": "failed",
+          "code": "BUSY",
+          "message": "busy"
+        }
+      }
+    },
+    {
+      "id": "result_code_resource_exhausted",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9resour",
+          "status": "failed",
+          "code": "RESOURCE_EXHAUSTED",
+          "message": "resource_exhausted"
+        }
+      }
+    },
+    {
+      "id": "result_code_service_unavailable",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9servic",
+          "status": "failed",
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "service_unavailable"
+        }
+      }
+    },
+    {
+      "id": "result_code_execution_failed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9execut",
+          "status": "failed",
+          "code": "EXECUTION_FAILED",
+          "message": "execution_failed"
+        }
+      }
+    },
+    {
+      "id": "result_code_result_unknown",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9result",
+          "status": "unknown",
+          "code": "RESULT_UNKNOWN",
+          "message": "result_unknown"
+        }
+      }
+    },
+    {
+      "id": "result_code_task_preempted",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9task_p",
+          "status": "cancelled",
+          "code": "TASK_PREEMPTED",
+          "message": "task_preempted"
+        }
+      }
+    },
+    {
+      "id": "result_code_task_timeout",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 50,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-9task_t",
+          "status": "failed",
+          "code": "TASK_TIMEOUT",
+          "message": "task_timeout"
+        }
+      }
+    },
+    {
+      "id": "velocity_hover",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": 0.0,
+          "right_m_s": 0.0,
+          "up_m_s": 0.0,
+          "yaw_rate_deg_s": 0.0
+        }
+      }
+    },
+    {
+      "id": "velocity_forward_left_climb",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": 1.2,
+          "right_m_s": -0.3,
+          "up_m_s": 0.4,
+          "yaw_rate_deg_s": -30.0
+        }
+      }
+    },
+    {
+      "id": "velocity_range_extremes",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": -29.9,
+          "right_m_s": 29.9,
+          "up_m_s": -29.9,
+          "yaw_rate_deg_s": 359.0
+        }
+      }
+    },
+    {
+      "id": "state_airborne_full",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_idle_ground",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 3,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 40,
+            "connected": true,
+            "armed": false,
+            "in_air": false,
+            "landed": true,
+            "armable": true,
+            "failsafe": false,
+            "mode": "STABILIZED",
+            "relative_altitude_m": 0.0,
+            "control": {
+              "active": false,
+              "ready": false
+            }
+          },
+          "pose": {
+            "age_ms": 40,
+            "heading_deg": 0.0,
+            "position_enu_m": {
+              "east": 0.0,
+              "north": 0.0,
+              "up": 0.0
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 0.0,
+              "up": 0.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "state_indoor_no_position",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 7,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 10,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "POSCTL",
+            "relative_altitude_m": null,
+            "control": {
+              "active": false,
+              "ready": false
+            }
+          },
+          "pose": {
+            "age_ms": 10,
+            "heading_deg": 271.0,
+            "position_enu_m": null,
+            "velocity_enu_m_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "state_disconnected",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 8,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 900,
+            "connected": false,
+            "armed": null,
+            "in_air": null,
+            "landed": null,
+            "armable": null,
+            "failsafe": null,
+            "mode": null,
+            "relative_altitude_m": null,
+            "control": {
+              "active": false,
+              "ready": false
+            }
+          },
+          "pose": {
+            "age_ms": 900,
+            "heading_deg": null,
+            "position_enu_m": null,
+            "velocity_enu_m_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "state_with_link",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 9,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "link": {
+            "age_ms": 250,
+            "rssi_dbm": -61.5,
+            "latency_ms": 38.0,
+            "loss_percent": 0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_starting",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 10,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "task": {
+            "age_ms": 5,
+            "id": "c-0016",
+            "action": "goto",
+            "phase": "starting",
+            "percent": 0,
+            "started_at_ms": 1796129000000
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_finishing",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 11,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "task": {
+            "age_ms": 5,
+            "id": "c-0017",
+            "action": "goto",
+            "phase": "finishing",
+            "percent": 100,
+            "started_at_ms": 1796128950000
+          }
+        }
+      }
+    },
+    {
+      "id": "event_code_hello_accepted",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 60,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-00",
+          "code": "HELLO_ACCEPTED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_link_lost",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 61,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-01",
+          "code": "LINK_LOST",
+          "severity": "warning",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_link_restored",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 62,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-02",
+          "code": "LINK_RESTORED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_authority_granted",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 63,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-03",
+          "code": "AUTHORITY_GRANTED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_authority_lost",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 64,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-04",
+          "code": "AUTHORITY_LOST",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_armed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 65,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-05",
+          "code": "ARMED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_disarmed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 66,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-06",
+          "code": "DISARMED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_takeoff_started",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 67,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-07",
+          "code": "TAKEOFF_STARTED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_takeoff_completed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 68,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-08",
+          "code": "TAKEOFF_COMPLETED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_landing_started",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 69,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-09",
+          "code": "LANDING_STARTED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_landing_completed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 70,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-10",
+          "code": "LANDING_COMPLETED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_task_started",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 71,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-11",
+          "code": "TASK_STARTED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_task_arrived",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 72,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-12",
+          "code": "TASK_ARRIVED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_task_failed",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 73,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-13",
+          "code": "TASK_FAILED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_task_cancelled",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 74,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-14",
+          "code": "TASK_CANCELLED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_low_battery",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 75,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-15",
+          "code": "LOW_BATTERY",
+          "severity": "critical",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_failsafe_engaged",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 76,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-16",
+          "code": "FAILSAFE_ENGAGED",
+          "severity": "critical",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_failsafe_cleared",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 77,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-17",
+          "code": "FAILSAFE_CLEARED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_gps_degraded",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 78,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-18",
+          "code": "GPS_DEGRADED",
+          "severity": "warning",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_gps_restored",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 79,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-19",
+          "code": "GPS_RESTORED",
+          "severity": "info",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_code_control_overrun",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 80,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-20",
+          "code": "CONTROL_OVERRUN",
+          "severity": "warning",
+          "at_ms": 1796129000123
+        }
+      }
+    },
+    {
+      "id": "event_with_task_and_detail",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 80,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-99",
+          "code": "TASK_FAILED",
+          "severity": "warning",
+          "at_ms": 1796129000123,
+          "task_id": "c-0005",
+          "detail": {
+            "code": "OUT_OF_RANGE",
+            "distance_m": 812.0
+          }
+        }
+      }
+    },
+    {
+      "id": "error_bad_message",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "error",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "BAD_MESSAGE",
+          "message": "unknown field type",
+          "request_id": "c-0005"
+        }
+      }
+    },
+    {
+      "id": "error_unsupported_version",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "error",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "UNSUPPORTED_VERSION",
+          "message": "wire version 1 is not accepted"
+        }
+      }
+    },
+    {
+      "id": "bye_shutdown",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "bye",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1400,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "reason": "shutdown"
+        }
+      }
+    },
+    {
+      "id": "bye_restart",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "bye",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1401,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "reason": "restart"
+        }
+      }
+    },
+    {
+      "id": "bye_fatal",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "bye",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1401,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "reason": "fatal"
+        }
+      }
+    },
+    {
+      "id": "bye_operator",
+      "valid": true,
+      "message": {
+        "version": 2,
+        "type": "bye",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1401,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "reason": "operator"
+        }
+      }
+    },
+    {
+      "id": "wire_empty_datagram",
+      "valid": false,
+      "layer": "wire",
+      "raw_hex": ""
+    },
+    {
+      "id": "wire_oversized_datagram",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "{\"version\":2,\"type\":\"ack\",\"drone_id\":\"sim-drone-01\",\"session_id\":\"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33\",\"sequence\":33,\"timestamp_ms\":1796129000123,\"data\":{\"id\":\"c-0002\",\"x-pad\":\"pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\"}}"
+    },
+    {
+      "id": "wire_invalid_utf8",
+      "valid": false,
+      "layer": "wire",
+      "raw_hex": "7b2276657273696f6e223a32ff7d"
+    },
+    {
+      "id": "wire_duplicate_key",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "{\"version\":2,\"type\":\"ack\",\"type\":\"bye\",\"drone_id\":\"d\",\"session_id\":\"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33\",\"sequence\":1,\"timestamp_ms\":1,\"data\":{\"id\":\"c-1\"}}"
+    },
+    {
+      "id": "wire_nan",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "{\"version\":2,\"type\":\"ack\",\"drone_id\":\"d\",\"session_id\":\"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33\",\"sequence\":1,\"timestamp_ms\":1,\"data\":{\"id\":NaN}}"
+    },
+    {
+      "id": "wire_infinity",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "{\"version\":2,\"type\":\"ack\",\"drone_id\":\"d\",\"session_id\":\"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33\",\"sequence\":1,\"timestamp_ms\":Infinity,\"data\":{\"id\":\"c-1\"}}"
+    },
+    {
+      "id": "wire_top_level_array",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "[]"
+    },
+    {
+      "id": "wire_not_json",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "type=ack"
+    },
+    {
+      "id": "wire_deep_nesting",
+      "valid": false,
+      "layer": "wire",
+      "raw_utf8": "{\"version\":2,\"type\":\"ack\",\"drone_id\":\"d\",\"session_id\":\"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33\",\"sequence\":1,\"timestamp_ms\":1,\"data\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}"
+    },
+    {
+      "id": "env_version_1",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 1,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_version_3",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 3,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_version_string",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": "2",
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_missing_type",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_unknown_type",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "status",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_missing_drone_id",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_drone_id_uppercase",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "Sim-Drone",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_drone_id_empty",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_drone_id_too_long",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_drone_id_leading_dash",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "-drone",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_session_id_not_uuid4",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-1a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_session_id_uppercase",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0D6F8F0E-6A1F-4A3E-8F7E-2F6F0B9A1C33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_sequence_zero",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 0,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_sequence_overflow",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 2147483648,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_sequence_float",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1.5,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_timestamp_negative",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": -1,
+        "data": {
+          "id": "c-0002"
+        }
+      }
+    },
+    {
+      "id": "env_data_not_object",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": []
+      }
+    },
+    {
+      "id": "env_missing_data",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123
+      }
+    },
+    {
+      "id": "hello_missing_capabilities",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_empty_capabilities",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {},
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_without_abort",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            }
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_unknown_capability",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {},
+            "hold": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_takeoff_without_limits",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {},
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_velocity_without_limit",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_goto_empty_frames",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_goto_unknown_frame",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "ned"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_reports_duplicate",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "pose"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_reports_unknown_group",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "camera"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_events_not_boolean",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": "yes",
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_vehicle_missing_firmware",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_role_wrong",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "control_hub",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_timing_missing_lease",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_timing_too_short",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 10,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_takeoff_min_not_below_max",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 20.0,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_reports_without_pose",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "battery"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_reports_without_facts",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "pose",
+            "battery"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_window_period_not_below_window",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 1.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 300,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "hello_goto_radius_not_below_distance",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "hello",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "role": "vehicle_agent",
+          "vehicle": {
+            "model": "SimUAV",
+            "firmware": "sim-2.0.0",
+            "serial": "SIM-0001"
+          },
+          "hostname": "sim-uav-01",
+          "capabilities": {
+            "arm": {},
+            "disarm": {},
+            "takeoff": {
+              "relative_altitude_m": {
+                "min": 0.5,
+                "max": 20.0
+              }
+            },
+            "land": {},
+            "velocity": {
+              "max_forward_m_s": 3.0,
+              "max_right_m_s": 3.0,
+              "max_up_m_s": 1.0,
+              "max_yaw_rate_deg_s": 90.0
+            },
+            "goto": {
+              "frames": [
+                "wgs84"
+              ],
+              "max_distance_m": 50.0,
+              "max_speed_m_s": 5.0,
+              "acceptance_radius_m": 100.0
+            },
+            "abort": {}
+          },
+          "reports": [
+            "facts",
+            "pose",
+            "battery",
+            "gps",
+            "home"
+          ],
+          "events": true,
+          "timing": {
+            "window_ms": 300,
+            "window_period_ms": 100,
+            "lease_ttl_ms": 3000
+          }
+        }
+      }
+    },
+    {
+      "id": "window_validity_too_short",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 12,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "valid_for_ms": 99
+        }
+      }
+    },
+    {
+      "id": "window_validity_too_long",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 12,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "valid_for_ms": 1001
+        }
+      }
+    },
+    {
+      "id": "window_id_not_uuid",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 12,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "window_id": "window-1",
+          "valid_for_ms": 300
+        }
+      }
+    },
+    {
+      "id": "window_missing_id",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "window",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 12,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "valid_for_ms": 300
+        }
+      }
+    },
+    {
+      "id": "heartbeat_missing_lease_field",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "heartbeat_target_not_uuid",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "agent-1",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "heartbeat_lease_empty",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "heartbeat",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": ""
+        }
+      }
+    },
+    {
+      "id": "authority_grant_without_operator",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-7",
+          "op": "grant",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000,
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "authority_grant_without_ttl",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-7",
+          "op": "grant",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "authority_revoke_with_operator",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-8",
+          "op": "revoke",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "operator_id": "web-bob"
+        }
+      }
+    },
+    {
+      "id": "authority_unknown_op",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-7",
+          "op": "steal",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000,
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "authority_missing_id",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "op": "grant",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000,
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "authority_missing_window",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a-7",
+          "op": "grant",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000
+        }
+      }
+    },
+    {
+      "id": "authority_id_with_space",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "authority",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "a 7",
+          "op": "grant",
+          "operator_id": "web-alice",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "lease_ttl_ms": 3000,
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "command_arm_with_params",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0200",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {
+            "relative_altitude_m": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_land_with_params",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0200",
+          "kind": "discrete",
+          "action": "land",
+          "params": {
+            "speed_m_s": 1.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_abort_with_params",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0200",
+          "kind": "discrete",
+          "action": "abort",
+          "params": {
+            "id": "c-1"
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_takeoff_without_altitude",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0002",
+          "kind": "discrete",
+          "action": "takeoff",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_takeoff_altitude_out_of_range",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0002",
+          "kind": "discrete",
+          "action": "takeoff",
+          "params": {
+            "relative_altitude_m": 200.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_takeoff_as_task",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0002",
+          "kind": "task",
+          "action": "takeoff",
+          "params": {
+            "relative_altitude_m": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_as_discrete",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0005",
+          "kind": "discrete",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "wgs84",
+              "latitude_deg": 32.042,
+              "longitude_deg": 118.782,
+              "relative_altitude_m": 5.0
+            },
+            "speed_m_s": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_without_position",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0005",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "speed_m_s": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_wgs84_without_latitude",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0005",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "wgs84",
+              "longitude_deg": 118.782,
+              "relative_altitude_m": 5.0
+            },
+            "speed_m_s": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_enu_without_up",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0006",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "enu",
+              "east_m": 40.0,
+              "north_m": -10.0
+            }
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_goto_unknown_frame",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0005",
+          "kind": "task",
+          "action": "goto",
+          "params": {
+            "position": {
+              "frame": "ned",
+              "latitude_deg": 32.042,
+              "longitude_deg": 118.782,
+              "relative_altitude_m": 5.0
+            },
+            "speed_m_s": 2.0
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_velocity_unknown_op",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0003",
+          "kind": "discrete",
+          "action": "velocity",
+          "params": {
+            "op": "pause"
+          },
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_velocity_without_op",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0003",
+          "kind": "discrete",
+          "action": "velocity",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_unknown_action",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0001",
+          "kind": "discrete",
+          "action": "hold",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_missing_lease",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0001",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e"
+        }
+      }
+    },
+    {
+      "id": "command_missing_window",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c-0001",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {},
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_id_with_space",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "id": "c 0001",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "command_missing_target_session",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "command",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 42,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0001",
+          "kind": "discrete",
+          "action": "arm",
+          "params": {},
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        }
+      }
+    },
+    {
+      "id": "ack_missing_id",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {}
+      }
+    },
+    {
+      "id": "ack_id_too_long",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "ack",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 33,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "ccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+      }
+    },
+    {
+      "id": "result_unknown_status",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "accepted",
+          "code": "ACCEPTED",
+          "message": "at 2.0 m",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "result_success_with_failure_code",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "success",
+          "code": "TASK_TIMEOUT",
+          "message": "at 2.0 m",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "result_cancelled_with_failure_code",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-1",
+          "status": "cancelled",
+          "code": "EXECUTION_FAILED",
+          "message": ""
+        }
+      }
+    },
+    {
+      "id": "result_unknown_with_failure_code",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-1",
+          "status": "unknown",
+          "code": "EXECUTION_FAILED",
+          "message": ""
+        }
+      }
+    },
+    {
+      "id": "result_message_too_long",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "success",
+          "code": "ACCEPTED",
+          "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "result_rejected_with_success_code",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "rejected",
+          "code": "ACCEPTED",
+          "message": "at 2.0 m",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "result_failed_with_success_code",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "result",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 34,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "c-0002",
+          "status": "failed",
+          "code": "ACCEPTED",
+          "message": "at 2.0 m",
+          "elapsed_ms": 4210
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_yaw_rate",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": 0.5,
+          "right_m_s": 0.0,
+          "up_m_s": 0.0
+        }
+      }
+    },
+    {
+      "id": "velocity_forward_out_of_range",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": 30.0,
+          "right_m_s": 0.0,
+          "up_m_s": 0.0,
+          "yaw_rate_deg_s": 12.0
+        }
+      }
+    },
+    {
+      "id": "velocity_yaw_rate_out_of_range",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "lease_id": "91ab3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+          "forward_m_s": 0.5,
+          "right_m_s": 0.0,
+          "up_m_s": 0.0,
+          "yaw_rate_deg_s": 400.0
+        }
+      }
+    },
+    {
+      "id": "velocity_missing_lease",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "velocity",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "target_session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+          "window_id": "7b1c9d2e-3f4a-4b5c-8d6e-9f0a1b2c3d4e",
+          "forward_m_s": 0.5,
+          "right_m_s": 0.0,
+          "up_m_s": 0.0,
+          "yaw_rate_deg_s": 12.0
+        }
+      }
+    },
+    {
+      "id": "state_missing_facts",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_missing_pose",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_facts_missing_control",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_in_air_and_landed",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": true,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_heading_360",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 360.0,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_heading_negative",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": -1.0,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_heading_string",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": "137",
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_position_missing_up",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_battery_all_null",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": null,
+            "voltage_v": null,
+            "current_a": null,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_home_age_not_null",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": 0,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_unknown_phase",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "enroute",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_action_not_goto",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "takeoff",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_percent_over_100",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 140.0,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_gps_fix_type_out_of_range",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 9,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_latitude_out_of_range",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 91.0,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_facts_stale",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 1500,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_pose_stale",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 1001,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_gps_stale",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 1001,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_battery_stale",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 6000,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_stale",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 2500,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_disconnected_with_flight_facts",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": false,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_control_active_without_ready",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": false
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_complete_not_finishing",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 100.0,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "state_task_group_null",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": {
+            "age_ms": 420,
+            "remaining_percent": 99.2,
+            "voltage_v": 16.7,
+            "current_a": 3.4,
+            "temperature_c": 31.0
+          },
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": null
+        }
+      }
+    },
+    {
+      "id": "state_battery_group_null",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "state",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1287,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "facts": {
+            "age_ms": 0,
+            "connected": true,
+            "armed": true,
+            "in_air": true,
+            "landed": false,
+            "armable": false,
+            "failsafe": false,
+            "mode": "OFFBOARD",
+            "relative_altitude_m": 2.04,
+            "control": {
+              "active": true,
+              "ready": true
+            }
+          },
+          "pose": {
+            "age_ms": 0,
+            "heading_deg": 137.5,
+            "position_enu_m": {
+              "east": 0.4,
+              "north": 0.9,
+              "up": 2.04
+            },
+            "velocity_enu_m_s": {
+              "east": 0.0,
+              "north": 1.0,
+              "up": 0.0
+            },
+            "roll_deg": 1.2,
+            "pitch_deg": -0.8
+          },
+          "battery": null,
+          "gps": {
+            "age_ms": 180,
+            "latitude_deg": 32.041233,
+            "longitude_deg": 118.781002,
+            "absolute_altitude_m": 14.0,
+            "fix_type": 3,
+            "satellites": 14,
+            "hdop": 0.8
+          },
+          "home": {
+            "age_ms": null,
+            "latitude_deg": 32.040991,
+            "longitude_deg": 118.780881,
+            "altitude_m": 12.0
+          },
+          "task": {
+            "age_ms": 120,
+            "id": "c-0005",
+            "action": "goto",
+            "phase": "executing",
+            "percent": 62,
+            "started_at_ms": 1796128994200
+          }
+        }
+      }
+    },
+    {
+      "id": "event_unknown_code",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 40,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-17",
+          "code": "TAKEOFF_DONE",
+          "severity": "info",
+          "at_ms": 1796129000456,
+          "task_id": "c-0005",
+          "detail": {
+            "distance_m": 0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "event_unknown_severity",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 40,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-17",
+          "code": "TASK_ARRIVED",
+          "severity": "warn",
+          "at_ms": 1796129000456,
+          "task_id": "c-0005",
+          "detail": {
+            "distance_m": 0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "event_missing_at_ms",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 40,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "id": "e-17",
+          "code": "TASK_ARRIVED",
+          "severity": "info",
+          "task_id": "c-0005",
+          "detail": {
+            "distance_m": 0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "event_missing_id",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "event",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 40,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "TASK_ARRIVED",
+          "severity": "info",
+          "at_ms": 1796129000456,
+          "task_id": "c-0005",
+          "detail": {
+            "distance_m": 0.4
+          }
+        }
+      }
+    },
+    {
+      "id": "error_success_code",
+      "valid": false,
+      "layer": "semantics",
+      "message": {
+        "version": 2,
+        "type": "error",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "ACCEPTED",
+          "message": "unknown field type",
+          "request_id": "c-0005"
+        }
+      }
+    },
+    {
+      "id": "error_message_too_long",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "error",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "BAD_MESSAGE",
+          "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "request_id": "c-0005"
+        }
+      }
+    },
+    {
+      "id": "error_missing_message",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "error",
+        "drone_id": "sim-drone-01",
+        "session_id": "5a2e4c1d-7b3f-4a2c-9d1e-6f0a2b4c8d11",
+        "sequence": 1,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "code": "BAD_MESSAGE",
+          "request_id": "c-0005"
+        }
+      }
+    },
+    {
+      "id": "bye_unknown_reason",
+      "valid": false,
+      "layer": "schema",
+      "message": {
+        "version": 2,
+        "type": "bye",
+        "drone_id": "sim-drone-01",
+        "session_id": "0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33",
+        "sequence": 1400,
+        "timestamp_ms": 1796129000123,
+        "data": {
+          "reason": "reboot"
+        }
+      }
+    }
+  ]
+}

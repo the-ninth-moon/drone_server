@@ -4,6 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
+| [V2 协议图解.html](<./V2 协议图解.html>) | 单文件可视化导读：拓扑、会话时序、窗口时间轴、租约状态机、命令生命周期、坐标约定（无外部依赖，浏览器直接打开） |
 | [v2/README.md](./v2/README.md) | 三层校验怎么跑、怎么加规则、与实现的关系 |
 | [v2/message.schema.json](./v2/message.schema.json) | Draft 2020-12，12 种报文 |
 | [v2/fixtures.json](./v2/fixtures.json) | 222 条向量（97 合法 / 125 非法），每条标明必须死在哪一层 |

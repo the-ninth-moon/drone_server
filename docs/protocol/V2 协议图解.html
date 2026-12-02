@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UDP Control Protocol v2.0 · 图解</title>
+<style>
+  :root {
+    --bg: #0b1218; --panel: #121a22; --panel-2: #16202b; --line: #22303f;
+    --ink: #e8f1fb; --dim: #93a7bd; --blue: #448aff; --amber: #ffc675;
+    --green: #00c853; --red: #ff6b6b; --violet: #b39ddb;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.75 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .page { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  /* ---------------------------------------------------------------- nav */
+  nav {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto;
+    padding: 28px 18px 40px; border-right: 1px solid var(--line);
+  }
+  nav .brand { font-weight: 700; letter-spacing: .04em; color: var(--amber); font-size: .82rem; }
+  nav h2 { font-size: 1rem; margin: 6px 0 18px; }
+  nav ol { list-style: none; margin: 0; padding: 0; counter-reset: sec; }
+  nav li { counter-increment: sec; margin: 2px 0; }
+  nav li a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--dim); font-size: .86rem; }
+  nav li a::before { content: counter(sec, decimal-leading-zero) "  "; color: #4d6479; font-family: var(--mono); font-size: .78rem; }
+  nav li a:hover { background: #182432; color: var(--ink); text-decoration: none; }
+  /* --------------------------------------------------------------- main */
+  main { padding: 32px 44px 96px; min-width: 0; }
+  header.hero { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 34px; }
+  .eyebrow { font-size: .74rem; letter-spacing: .18em; color: var(--amber); text-transform: uppercase; margin: 0 0 10px; }
+  h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 12px; }
+  .lede { color: var(--dim); max-width: 62ch; margin: 0 0 22px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 1.5rem; color: var(--amber); font-family: var(--mono); line-height: 1.2; }
+  .stat span { font-size: .8rem; color: var(--dim); }
+  section { margin: 0 0 52px; scroll-margin-top: 20px; }
+  h2.sec { display: flex; align-items: baseline; gap: 12px; font-size: 1.24rem; margin: 0 0 6px; }
+  h2.sec .n { font-family: var(--mono); font-size: .82rem; color: #4d6479; }
+  .sub { color: var(--dim); margin: 0 0 18px; font-size: .92rem; }
+  h3 { font-size: .98rem; margin: 22px 0 8px; color: #cfe0f7; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code { font-family: var(--mono); font-size: .86em; background: #1a2532; padding: 1px 5px; border-radius: 4px; color: #a8c7f0; }
+  /* -------------------------------------------------------------- table */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #16202b; color: #b9cde6; font-weight: 600; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td code { white-space: nowrap; }
+  .tbl-wrap + .tbl-wrap { margin-top: 14px; }
+  /* ------------------------------------------------------------- blocks */
+  pre.code {
+    background: #0e161f; border: 1px solid var(--line); border-left: 3px solid var(--blue);
+    border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+    font-family: var(--mono); font-size: .82rem; line-height: 1.65; color: #cfe0f7; margin: 14px 0;
+  }
+  pre.code .k { color: #8fb8e8; }
+  pre.code .s { color: #9ee6a8; }
+  pre.code .n { color: var(--amber); }
+  pre.code .c { color: #5d768f; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h4 { margin: 0 0 6px; font-size: .9rem; color: #cfe0f7; }
+  .card p { margin: 0; font-size: .85rem; color: var(--dim); }
+  .card.warn { border-color: #6b4a2a; background: #1d1710; }
+  .card.warn h4 { color: var(--amber); }
+  .card.ok { border-color: #1d4b30; background: #0f1c15; }
+  .card.ok h4 { color: var(--green); }
+  .tag { display: inline-block; font-family: var(--mono); font-size: .72rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+  .tag.a2h { color: var(--green); border-color: #1d4b30; }
+  .tag.h2a { color: var(--blue); border-color: #1e3a63; }
+  .tag.both { color: var(--violet); border-color: #3d3355; }
+  .rule { font-family: var(--mono); font-size: .74rem; color: var(--amber); }
+  figure { margin: 20px 0; }
+  figure svg { display: block; width: 100%; height: auto; background: #0e161f; border: 1px solid var(--line); border-radius: 10px; }
+  figcaption { color: var(--dim); font-size: .8rem; margin-top: 8px; }
+  .note { border-left: 3px solid var(--amber); background: #1a1610; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: .88rem; color: #e6d4b8; margin: 16px 0; }
+  footer { border-top: 1px solid var(--line); padding-top: 18px; color: var(--dim); font-size: .84rem; }
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav ol { columns: 2; }
+    main { padding: 24px 18px 64px; }
+  }
+  @media print {
+    body { background: #fff; color: #111; }
+    nav { display: none; }
+    .page { grid-template-columns: 1fr; }
+    figure svg { background: #fff; }
+    a { color: #0a58ca; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<nav>
+  <div class="brand">UDP CONTROL · v2.0</div>
+  <h2>协议图解</h2>
+  <ol>
+    <li><a href="#s1">一分钟看懂</a></li>
+    <li><a href="#s2">角色与链路</a></li>
+    <li><a href="#s3">一条报文</a></li>
+    <li><a href="#s4">12 种报文</a></li>
+    <li><a href="#s5">一次会话</a></li>
+    <li><a href="#s6">窗口：时间盒</a></li>
+    <li><a href="#s7">租约：谁在飞</a></li>
+    <li><a href="#s8">命令与任务</a></li>
+    <li><a href="#s9">抢占</a></li>
+    <li><a href="#s10">状态六组</a></li>
+    <li><a href="#s11">事件</a></li>
+    <li><a href="#s12">错误与防乒乓</a></li>
+    <li><a href="#s13">单位与坐标</a></li>
+    <li><a href="#s14">扩展与版本</a></li>
+    <li><a href="#s15">一致性验收</a></li>
+    <li><a href="#s16">三个坑</a></li>
+    <li><a href="#s17">v1 → v2</a></li>
+    <li><a href="#s18">文件与命令</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <p class="eyebrow">Single source of truth</p>
+  <h1>UDP Control Protocol v2.0<br>一页看懂</h1>
+  <p class="lede">
+    一份合同，两个参考实现：Hub（<code>drone_server</code>）与模拟无人机（<code>sim_uav</code>）。
+    别人要对齐的东西只有一样——<b>跑得过 222 条向量和 12 个场景</b>。飞控是 PX4、ArduPilot 还是大疆，内部是 ROS1 还是 ROS2，合同不管。
+  </p>
+  <div class="stats">
+    <div class="stat"><b>12</b><span>报文 / 6 个族</span></div>
+    <div class="stat"><b>7</b><span>核心动作</span></div>
+    <div class="stat"><b>6+1</b><span>状态组</span></div>
+    <div class="stat"><b>62</b><span>行为规则 B101–B804</span></div>
+    <div class="stat"><b>222</b><span>条文向量</span></div>
+  </div>
+</header>
+
+<!-- 1 ---------------------------------------------------------------- -->
+<section id="s1">
+  <h2 class="sec"><span class="n">01</span>一分钟看懂</h2>
+  <p class="sub">如果只记五句话，记这五句。</p>
+  <div class="cards">
+    <div class="card"><h4>Hub 只发命令，agent 只碰飞控</h4><p>网页永远不直连飞行器；飞行器永远不解析网页。</p></div>
+    <div class="card"><h4>窗口抗重放，租约定控制者</h4><p>命令必须引用一个 300 ms 内发出的窗口；控制权同一时刻只属于一个人。</p></div>
+    <div class="card"><h4>两条生命周期</h4><p>瞬时动作 8 s 出结果；<code>goto</code> 这类任务靠 <code>state.task</code> 报进度，终态给一次结果。</p></div>
+    <div class="card"><h4>状态是流，事件是边</h4><p>状态 10 Hz 持续覆盖；事件只发一次、可丢，且<b>永远不能是唯一信息源</b>。</p></div>
+    <div class="card"><h4>未知即 null</h4><p>不知道就写 <code>null</code>，不许编造、不许用 0 顶替、不许沿用旧值。</p></div>
+  </div>
+</section>
+
+<!-- 2 ---------------------------------------------------------------- -->
+<section id="s2">
+  <h2 class="sec"><span class="n">02</span>角色与三条链路</h2>
+  <p class="sub">三条链路，只规范两条。A↔F 是各家自己的事。</p>
+  <figure>
+    <svg viewBox="0 0 920 330" role="img" aria-label="拓扑：浏览器经 WebSocket 连 Hub，Hub 经 UDP 连 agent，agent 连飞控">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/>
+        </marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#93a7bd"/>
+        </marker>
+      </defs>
+      <!-- boxes -->
+      <g font-family="ui-monospace, monospace" font-size="13">
+        <rect x="20" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#22303f"/>
+        <text x="120" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">网页 / App</text>
+        <text x="120" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">operator client</text>
+        <text x="120" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">只跟 Hub 说话</text>
+
+        <rect x="360" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#1e3a63"/>
+        <text x="460" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">Hub</text>
+        <text x="460" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">drone_server</text>
+        <text x="460" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">授权 · 编排 · 聚合</text>
+
+        <rect x="700" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#1d4b30"/>
+        <text x="800" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">vehicle agent</text>
+        <text x="800" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">sim_uav / 实机</text>
+        <text x="800" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">判据 · 执行 · 遥测</text>
+
+        <rect x="700" y="236" width="200" height="66" rx="10" fill="#0f151c" stroke="#3d3355" stroke-dasharray="5 5"/>
+        <text x="800" y="262" text-anchor="middle" fill="#b39ddb" font-size="12">飞控</text>
+        <text x="800" y="284" text-anchor="middle" fill="#93a7bd" font-size="11">PX4 / ArduPilot / DJI</text>
+      </g>
+      <!-- links -->
+      <line x1="220" y1="114" x2="356" y2="114" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="360" y1="134" x2="224" y2="134" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="290" y="104" text-anchor="middle" fill="#448aff" font-size="11" font-family="ui-monospace, monospace">WS JSON · 10 Hz</text>
+      <text x="290" y="156" text-anchor="middle" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">操作意图 / 快照</text>
+
+      <line x1="560" y1="114" x2="696" y2="114" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="700" y1="134" x2="564" y2="134" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="630" y="104" text-anchor="middle" fill="#448aff" font-size="11" font-family="ui-monospace, monospace">UDP · v2</text>
+      <text x="630" y="156" text-anchor="middle" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">合同规范的部分</text>
+
+      <line x1="800" y1="162" x2="800" y2="232" stroke="#93a7bd" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ar2)"/>
+      <text x="812" y="202" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">不归合同管</text>
+    </svg>
+    <figcaption>O↔H 是 Hub 的内部接口；H↔A 是唯一有合同效力的链路；A↔F 由各实现自己决定。</figcaption>
+  </figure>
+</section>
+
+<!-- 3 ---------------------------------------------------------------- -->
+<section id="s3">
+  <h2 class="sec"><span class="n">03</span>一条报文</h2>
+  <p class="sub">七个顶层字段必填，一个数据报一条报文，UTF-8 JSON，≤1200 字节，不分片。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>字段</th><th>类型</th><th>语义</th></tr></thead>
+      <tbody>
+        <tr><td><code>version</code></td><td>int</td><td>必须是 <code>2</code>。不符 → <code>UNSUPPORTED_VERSION</code>，不猜、不降级</td></tr>
+        <tr><td><code>type</code></td><td>string</td><td>12 种之一。未知 → <b>静默丢弃</b>，不回 error</td></tr>
+        <tr><td><code>drone_id</code></td><td>string</td><td><code>^[a-z0-9][a-z0-9._-]{0,63}$</code>，全系统唯一</td></tr>
+        <tr><td><code>session_id</code></td><td>uuid4</td><td>发送方本进程会话；agent 重启必须换新</td></tr>
+        <tr><td><code>sequence</code></td><td>int</td><td>1…2³¹−1 递增回绕。只做诊断/去重辅助，<b>不承载语义</b></td></tr>
+        <tr><td><code>timestamp_ms</code></td><td>int</td><td>发送方本地钟，<b>允许不准</b>；禁止用来判新鲜度或跨设备排序</td></tr>
+        <tr><td><code>data</code></td><td>object</td><td>按 <code>type</code> 定，见合同 §5</td></tr>
+      </tbody>
+    </table>
+  </div>
+<pre class="code"><span class="c">// 一条 state 报文（省略中间字段）</span>
+{
+  <span class="k">"version"</span>: <span class="n">2</span>,
+  <span class="k">"type"</span>: <span class="s">"state"</span>,
+  <span class="k">"drone_id"</span>: <span class="s">"sim-drone-01"</span>,
+  <span class="k">"session_id"</span>: <span class="s">"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33"</span>,
+  <span class="k">"sequence"</span>: <span class="n">1287</span>,
+  <span class="k">"timestamp_ms"</span>: <span class="n">1796129000123</span>,
+  <span class="k">"data"</span>: { <span class="k">"facts"</span>: { … }, <span class="k">"pose"</span>: { … } }
+}</pre>
+  <div class="note">H→A 报文必须在 <code>data</code> 里带 <code>target_session_id</code>（agent 用它拒绝串台）；A→H 禁止携带。</div>
+</section>
+
+<!-- 4 ---------------------------------------------------------------- -->
+<section id="s4">
+  <h2 class="sec"><span class="n">04</span>12 种报文，6 个族</h2>
+  <p class="sub">方向感比数量重要：agent 主动报状态，Hub 主动给授权。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>族</th><th>报文</th><th>方向</th><th>频率 / 触发</th><th>一句话</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="2">会话</td><td><code>hello</code></td><td><span class="tag a2h">A→H</span></td><td>1 Hz 直到首个心跳</td><td>我是谁、我会什么</td></tr>
+        <tr><td><code>bye</code></td><td><span class="tag a2h">A→H</span></td><td>退出时一次</td><td>我要走了，立即判离线</td></tr>
+        <tr><td rowspan="3">授权</td><td><code>window</code></td><td><span class="tag a2h">A→H</span></td><td>100 ms</td><td>这个时间窗内我接受命令</td></tr>
+        <tr><td><code>heartbeat</code></td><td><span class="tag h2a">H→A</span></td><td>1 Hz</td><td>续租；回带最近窗口证回程通</td></tr>
+        <tr><td><code>authority</code></td><td><span class="tag h2a">H→A</span></td><td>变化时</td><td>授予 / 撤销控制权（grant / revoke）</td></tr>
+        <tr><td rowspan="3">命令</td><td><code>command</code></td><td><span class="tag h2a">H→A</span></td><td>按需</td><td>瞬时动作或任务</td></tr>
+        <tr><td><code>ack</code></td><td><span class="tag a2h">A→H</span></td><td>每条受理的请求</td><td>已受理，别重传</td></tr>
+        <tr><td><code>result</code></td><td><span class="tag a2h">A→H</span></td><td>每条请求一次</td><td>终态结论（含拒绝）</td></tr>
+        <tr><td>连续控制</td><td><code>velocity</code></td><td><span class="tag h2a">H→A</span></td><td>≤10 Hz</td><td>机体速度样本：无 id、无 ack、可丢</td></tr>
+        <tr><td>状态</td><td><code>state</code></td><td><span class="tag a2h">A→H</span></td><td>≤10 Hz</td><td>事实 / 位姿 / 电池 / GPS / Home / 任务</td></tr>
+        <tr><td>事件</td><td><code>event</code></td><td><span class="tag a2h">A→H</span></td><td>变化时</td><td>边：状态迁移与告警</td></tr>
+        <tr><td>错误</td><td><code>error</code></td><td><span class="tag both">双向</span></td><td>异常时</td><td>非命令类错误</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 5 ---------------------------------------------------------------- -->
+<section id="s5">
+  <h2 class="sec"><span class="n">05</span>一次完整会话</h2>
+  <p class="sub">从进程启动到"取得控制权 → 起飞 → 任务 → 释放"。</p>
+  <figure>
+    <svg viewBox="0 0 920 610" role="img" aria-label="时序图：hello、window、heartbeat、authority、command、ack、result、state 的先后关系">
+      <defs>
+        <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/></marker>
+        <marker id="sg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#00c853"/></marker>
+      </defs>
+      <g font-family="ui-monospace, monospace" font-size="12">
+        <!-- lifelines -->
+        <rect x="90" y="18" width="180" height="34" rx="8" fill="#16202b" stroke="#1d4b30"/>
+        <text x="180" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">vehicle agent</text>
+        <rect x="600" y="18" width="160" height="34" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="680" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">Hub</text>
+        <line x1="180" y1="52" x2="180" y2="580" stroke="#22303f" stroke-dasharray="6 6"/>
+        <line x1="680" y1="52" x2="680" y2="580" stroke="#22303f" stroke-dasharray="6 6"/>
+
+        <!-- 1 hello -->
+        <text x="20" y="86" fill="#5d768f" font-size="10">t=0</text>
+        <line x1="180" y1="82" x2="676" y2="82" stroke="#00c853" stroke-width="1.8" marker-end="url(#sg)"/>
+        <text x="430" y="76" text-anchor="middle" fill="#00c853">hello（能力 + 时序参数）</text>
+        <!-- 2 heartbeat -->
+        <line x1="680" y1="112" x2="184" y2="112" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="430" y="106" text-anchor="middle" fill="#448aff">heartbeat（1 Hz，lease=null）</text>
+        <!-- 3 windows loop -->
+        <rect x="60" y="128" width="760" height="58" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
+        <text x="70" y="146" fill="#5d768f" font-size="10">每 100 ms 一个窗口，300 ms 有效</text>
+        <line x1="180" y1="164" x2="676" y2="164" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="158" text-anchor="middle" fill="#00c853">window(W1) → window(W2) → window(W3) …</text>
+        <!-- 4 grant -->
+        <line x1="680" y1="212" x2="184" y2="212" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="430" y="206" text-anchor="middle" fill="#448aff">authority(grant, lease=L)</text>
+        <line x1="180" y1="238" x2="676" y2="238" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="232" text-anchor="middle" fill="#00c853">result(success) + event(AUTHORITY_GRANTED)</text>
+        <!-- 5 command takeoff -->
+        <line x1="680" y1="272" x2="184" y2="272" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="430" y="266" text-anchor="middle" fill="#448aff">command(takeoff, id=c1, window=W3, lease=L)</text>
+        <line x1="180" y1="298" x2="676" y2="298" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="292" text-anchor="middle" fill="#00c853">ack(c1)</text>
+        <line x1="180" y1="324" x2="676" y2="324" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="318" text-anchor="middle" fill="#00c853">result(c1, success) ≤ 8 s</text>
+        <!-- 6 goto task -->
+        <line x1="680" y1="358" x2="184" y2="358" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="430" y="352" text-anchor="middle" fill="#448aff">command(goto, id=c2, kind=task)</text>
+        <line x1="180" y1="384" x2="676" y2="384" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="378" text-anchor="middle" fill="#00c853">ack(c2) —— 之后没有中间消息</text>
+        <rect x="60" y="396" width="760" height="56" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
+        <text x="70" y="414" fill="#5d768f" font-size="10">任务进度只走 state.task（≤2 s 一次）</text>
+        <line x1="180" y1="432" x2="676" y2="432" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="426" text-anchor="middle" fill="#00c853">state{ task: {phase: executing, percent: 62} }</text>
+        <line x1="180" y1="472" x2="676" y2="472" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="466" text-anchor="middle" fill="#00c853">result(c2, success) —— 终态只给一次</text>
+        <!-- 7 heartbeat renew -->
+        <line x1="680" y1="502" x2="184" y2="502" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="430" y="496" text-anchor="middle" fill="#448aff">heartbeat（lease=L，窗口可能已过期）</text>
+        <text x="430" y="516" text-anchor="middle" fill="#5d768f" font-size="10">↑ 窗口过期不影响续租（B207）</text>
+        <!-- 8 state stream -->
+        <line x1="180" y1="548" x2="676" y2="548" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="430" y="542" text-anchor="middle" fill="#00c853">state … 10 Hz，直到 bye 或静默 3 s</text>
+      </g>
+    </svg>
+    <figcaption>绿色 = agent 发起，蓝色 = Hub 发起。注意 <code>ack</code> 之后再没有中间报文：任务进度全在 <code>state</code> 里。</figcaption>
+  </figure>
+</section>
+
+<!-- 6 ---------------------------------------------------------------- -->
+<section id="s6">
+  <h2 class="sec"><span class="n">06</span>窗口：时间盒，不是一次性令牌</h2>
+  <p class="sub">agent 每 100 ms 发一个窗口，每个窗口有效 300 ms。有效期内<b>任何一条</b>命令都可以引用它。</p>
+  <figure>
+    <svg viewBox="0 0 920 300" role="img" aria-label="时间轴：三个重叠的窗口有效期，以及两条命令分别落在有效与过期的窗口上">
+      <g font-family="ui-monospace, monospace" font-size="11">
+        <!-- axis -->
+        <line x1="80" y1="250" x2="880" y2="250" stroke="#22303f"/>
+        <g fill="#5d768f">
+          <text x="80" y="270">0</text><text x="280" y="270">100</text><text x="480" y="270">200</text>
+          <text x="680" y="270">300</text><text x="880" y="270" text-anchor="end">400 ms</text>
+        </g>
+        <!-- window bars: 100ms per 200px -->
+        <rect x="80" y="60" width="600" height="26" rx="6" fill="#1d4b30" stroke="#00c853"/>
+        <text x="90" y="78" fill="#9ee6a8">W1 有效 300 ms（0–300）</text>
+        <rect x="280" y="96" width="600" height="26" rx="6" fill="#1e3a63" stroke="#448aff"/>
+        <text x="290" y="114" fill="#a8c7f0">W2 有效 300 ms（100–400）</text>
+        <rect x="480" y="132" width="360" height="26" rx="6" fill="#1e3a63" stroke="#448aff" opacity=".75"/>
+        <text x="490" y="150" fill="#a8c7f0">W3（图示截断）</text>
+        <!-- command markers -->
+        <g stroke-width="2">
+          <line x1="360" y1="60" x2="360" y2="176" stroke="#ffc675"/>
+          <line x1="780" y1="60" x2="780" y2="176" stroke="#ff6b6b"/>
+        </g>
+        <circle cx="360" cy="186" r="5" fill="#ffc675"/>
+        <text x="360" y="210" fill="#ffc675" text-anchor="middle">t=140 ms 引用 W2 ✔</text>
+        <text x="360" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 也还没过期，两个都算数</text>
+        <circle cx="780" cy="186" r="5" fill="#ff6b6b"/>
+        <text x="780" y="210" fill="#ff6b6b" text-anchor="middle">t=350 ms 引用 W1 ✘</text>
+        <text x="780" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 已过期（&gt;300 ms）→ WINDOW_EXPIRED</text>
+      </g>
+    </svg>
+    <figcaption>抗重放靠"时间盒很短"，不靠序列号单调。Hub 落后 150 ms 是合法的，只要它引用的是还没过期的窗口。</figcaption>
+  </figure>
+  <div class="cards">
+    <div class="card ok"><h4>可以复用</h4><p>一个窗口在 300 ms 内可被多条报文引用：连续 <code>velocity</code>、并发 <code>command</code>、<code>authority</code>。</p></div>
+    <div class="card warn"><h4>过期不执行</h4><p>请求回 <code>WINDOW_EXPIRED</code> 且<b>不产生任何状态变化</b>；<code>velocity</code> 没有 result，直接丢弃。</p></div>
+  </div>
+</section>
+
+<!-- 7 ---------------------------------------------------------------- -->
+<section id="s7">
+  <h2 class="sec"><span class="n">07</span>租约：谁在飞</h2>
+  <p class="sub">Hub 是唯一裁判。grant 立即取代旧租约，不排队、不仲裁。</p>
+  <figure>
+    <svg viewBox="0 0 920 300" role="img" aria-label="租约状态机：无租约、已授予、持有中、到期或撤销">
+      <defs>
+        <marker id="la" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/></marker>
+      </defs>
+      <g font-family="ui-monospace, monospace" font-size="11">
+        <rect x="40" y="60" width="170" height="64" rx="10" fill="#16202b" stroke="#22303f"/>
+        <text x="125" y="88" text-anchor="middle" fill="#e8f1fb" font-size="12">无租约</text>
+        <text x="125" y="108" text-anchor="middle" fill="#5d768f" font-size="10">命令都会被拒</text>
+
+        <rect x="320" y="60" width="180" height="64" rx="10" fill="#1a2431" stroke="#1e3a63"/>
+        <text x="410" y="88" text-anchor="middle" fill="#e8f1fb" font-size="12">已授予</text>
+        <text x="410" y="108" text-anchor="middle" fill="#5d768f" font-size="10">grant 已发出</text>
+
+        <rect x="610" y="60" width="270" height="64" rx="10" fill="#0f1c15" stroke="#1d4b30"/>
+        <text x="745" y="88" text-anchor="middle" fill="#9ee6a8" font-size="12">持有中</text>
+        <text x="745" y="108" text-anchor="middle" fill="#5d768f" font-size="10">命令必须带当前 lease_id</text>
+
+        <rect x="610" y="196" width="270" height="78" rx="10" fill="#1d1710" stroke="#6b4a2a"/>
+        <text x="745" y="222" text-anchor="middle" fill="#ffc675" font-size="12">到期 / 被撤销</text>
+        <text x="745" y="242" text-anchor="middle" fill="#5d768f" font-size="10">100 ms 内归零 → 悬停</text>
+        <text x="745" y="258" text-anchor="middle" fill="#5d768f" font-size="10">→ AUTHORITY_LOST</text>
+
+        <line x1="210" y1="92" x2="316" y2="92" stroke="#448aff" stroke-width="1.8" marker-end="url(#la)"/>
+        <text x="263" y="84" text-anchor="middle" fill="#448aff" font-size="10">grant</text>
+        <line x1="500" y1="92" x2="606" y2="92" stroke="#448aff" stroke-width="1.8" marker-end="url(#la)"/>
+        <text x="553" y="84" text-anchor="middle" fill="#448aff" font-size="10">result(success)</text>
+
+        <line x1="745" y1="124" x2="745" y2="192" stroke="#ffc675" stroke-width="1.8" marker-end="url(#la)"/>
+        <text x="733" y="152" text-anchor="end" fill="#ffc675" font-size="10">3 s 无心跳</text>
+        <text x="733" y="168" text-anchor="end" fill="#ffc675" font-size="10">或 revoke</text>
+
+        <path d="M610 235 C 470 235, 300 210, 214 132" fill="none" stroke="#5d768f"
+              stroke-width="1.4" stroke-dasharray="5 5" marker-end="url(#la)"/>
+        <text x="420" y="288" text-anchor="middle" fill="#5d768f" font-size="10">重新 grant：新 lease_id，旧的一律失效</text>
+      </g>
+    </svg>
+    <figcaption>租约只有续期一条路：带当前 <code>lease_id</code> 的心跳。窗口过期、迟到的心跳都<b>不能</b>复活它。</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>情形</th><th>agent 必须做什么</th><th>依据</th></tr></thead>
+      <tbody>
+        <tr><td>3 s 没有心跳</td><td>100 ms 内归零 → 保持悬停（<b>不自动降落/返航</b>）→ <code>AUTHORITY_LOST</code> → <code>control.active=false</code></td><td class="rule">B303</td></tr>
+        <tr><td>收到 revoke</td><td>同上，立即执行，不等超时</td><td class="rule">B305</td></tr>
+        <tr><td>命令带旧 lease_id</td><td><code>LEASE_INVALID</code></td><td class="rule">B304</td></tr>
+        <tr><td>Hub 重启</td><td>必须重新 grant，旧 lease_id 永久失效</td><td class="rule">B306</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 8 ---------------------------------------------------------------- -->
+<section id="s8">
+  <h2 class="sec"><span class="n">08</span>命令与任务</h2>
+  <p class="sub">同一个 <code>id</code> 空间，两种生命周期。拒绝不发 ack，直接给结论。</p>
+  <figure>
+    <svg viewBox="0 0 920 330" role="img" aria-label="命令生命周期：校验窗口与租约，拒绝直接 result，受理走 ack，离散命令 8 秒内给结果，任务靠 state.task 报进度">
+      <defs>
+        <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/></marker>
+        <marker id="cr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#ff6b6b"/></marker>
+        <marker id="cg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#00c853"/></marker>
+      </defs>
+      <g font-family="ui-monospace, monospace" font-size="11">
+        <rect x="20" y="120" width="120" height="54" rx="8" fill="#16202b" stroke="#22303f"/>
+        <text x="80" y="143" text-anchor="middle" fill="#e8f1fb" font-size="12">command</text>
+        <text x="80" y="161" text-anchor="middle" fill="#5d768f" font-size="10">id / action / params</text>
+
+        <rect x="200" y="120" width="180" height="54" rx="8" fill="#16202b" stroke="#22303f"/>
+        <text x="290" y="141" text-anchor="middle" fill="#e8f1fb">判据</text>
+        <text x="290" y="158" text-anchor="middle" fill="#5d768f" font-size="9">去重 · 窗口 · 租约 · 能力 · 前置</text>
+
+        <rect x="440" y="30" width="190" height="52" rx="8" fill="#1d1710" stroke="#6b4a2a"/>
+        <text x="535" y="52" text-anchor="middle" fill="#ffc675">result(rejected)</text>
+        <text x="535" y="70" text-anchor="middle" fill="#5d768f" font-size="9">不发 ack，立即给结论</text>
+
+        <rect x="440" y="120" width="150" height="54" rx="8" fill="#0f1c15" stroke="#1d4b30"/>
+        <text x="515" y="143" text-anchor="middle" fill="#9ee6a8">ack</text>
+        <text x="515" y="161" text-anchor="middle" fill="#5d768f" font-size="9">受理，停重传</text>
+
+        <rect x="660" y="76" width="230" height="56" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="775" y="98" text-anchor="middle" fill="#a8c7f0">discrete</text>
+        <text x="775" y="116" text-anchor="middle" fill="#5d768f" font-size="9">8 s 内必须 result（成功/失败/取消/未知）</text>
+
+        <rect x="660" y="164" width="230" height="70" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="775" y="186" text-anchor="middle" fill="#a8c7f0">task（仅 goto）</text>
+        <text x="775" y="204" text-anchor="middle" fill="#5d768f" font-size="9">state.task 每 ≤2 s 更新</text>
+        <text x="775" y="220" text-anchor="middle" fill="#5d768f" font-size="9">终态给一次 result</text>
+
+        <line x1="140" y1="147" x2="196" y2="147" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
+        <path d="M380 147 L410 147 L410 56 L436 56" fill="none" stroke="#ff6b6b" stroke-width="1.8" marker-end="url(#cr)"/>
+        <path d="M380 147 L436 147" fill="none" stroke="#00c853" stroke-width="1.8" marker-end="url(#cg)"/>
+        <path d="M590 147 L620 147 L620 104 L656 104" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
+        <path d="M590 147 L620 147 L620 199 L656 199" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
+        <text x="330" y="112" fill="#ff6b6b" font-size="9">不通过</text>
+        <text x="398" y="140" fill="#00c853" font-size="9">通过</text>
+
+        <text x="24" y="232" fill="#5d768f" font-size="10">kind 与 action 强绑：goto=task，其余=discrete。写错在 schema 层就死。</text>
+        <text x="24" y="252" fill="#5d768f" font-size="10">result.status ∈ {success, already_satisfied, rejected, failed, cancelled, unknown}</text>
+        <text x="24" y="272" fill="#5d768f" font-size="10">unknown ⇒ 不自动重试；要重来用新 id。</text>
+        <text x="24" y="296" fill="#ffc675" font-size="10">禁止沉默：判不出来也必须回 result{unknown}（B406）。</text>
+      </g>
+    </svg>
+    <figcaption>Hub 侧：重传 75 ms × 4 次直到收到 ack/result；discrete 超过 8 s 记 <code>RESULT_UNKNOWN</code>，不自动换 id 重发。</figcaption>
+  </figure>
+  <h3>7 个动作</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>action</th><th>kind</th><th>params</th><th>前置条件</th></tr></thead>
+      <tbody>
+        <tr><td><code>arm</code></td><td>discrete</td><td><code>{}</code></td><td>已连接、未解锁、在地面、可解锁</td></tr>
+        <tr><td><code>disarm</code></td><td>discrete</td><td><code>{}</code></td><td>已落地</td></tr>
+        <tr><td><code>takeoff</code></td><td>discrete</td><td><code>relative_altitude_m</code></td><td>已解锁、在地面、高度在能力范围</td></tr>
+        <tr><td><code>land</code></td><td>discrete</td><td><code>{}</code></td><td>在空中</td></tr>
+        <tr><td><code>velocity</code></td><td>discrete</td><td><code>{op: start|stop}</code></td><td><code>start</code>：在空中、非 failsafe、稳定 500 ms</td></tr>
+        <tr><td><code>goto</code></td><td><b>task</b></td><td><code>position</code>（wgs84|enu）、<code>speed_m_s</code></td><td>在空中、有可用定位</td></tr>
+        <tr><td><code>abort</code></td><td>discrete</td><td><code>{}</code></td><td>无（无事可中止时回 <code>already_satisfied</code>）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 9 ---------------------------------------------------------------- -->
+<section id="s9">
+  <h2 class="sec"><span class="n">09</span>抢占</h2>
+  <p class="sub">拿租约的人就是飞行员，紧急时不该被迫先点"中止"。</p>
+  <div class="cards">
+    <div class="card ok"><h4>运动类命令会抢占</h4><p><code>takeoff</code> / <code>land</code> / <code>velocity(start)</code> / <code>goto</code> / <code>abort</code> 到达时，旧任务先以 <code>cancelled / TASK_PREEMPTED</code> 收尾，再执行新命令。</p></div>
+    <div class="card warn"><h4>arm / disarm 不抢占</h4><p>有任务在跑时直接回 <code>BUSY</code>。在任务中途改解锁状态只会制造状态机混乱。</p></div>
+    <div class="card"><h4>通道互斥</h4><p><code>takeoff</code>/<code>land</code>/<code>goto</code> 开始时自动关闭速度通道；<code>velocity(start)</code> 自动取消当前任务。</p></div>
+  </div>
+</section>
+
+<!-- 10 --------------------------------------------------------------- -->
+<section id="s10">
+  <h2 class="sec"><span class="n">10</span>状态：一条报文，六组</h2>
+  <p class="sub">省略某组 = 该组不可用。客户端禁止沿用旧值。</p>
+  <div class="cards">
+    <div class="card"><h4>facts　<span class="tag">必发</span></h4><p><code>connected</code> <code>armed</code> <code>in_air</code> <code>landed</code> <code>armable</code> <code>failsafe</code> <code>mode</code> <code>relative_altitude_m</code> <code>control{active,ready}</code></p></div>
+    <div class="card"><h4>pose　<span class="tag">必发</span></h4><p><code>heading_deg</code> <code>position_enu_m</code> <code>velocity_enu_m_s</code> <code>roll_deg</code> <code>pitch_deg</code>（后两个可为 null）</p></div>
+    <div class="card"><h4>battery</h4><p><code>remaining_percent</code> <code>voltage_v</code> <code>current_a</code> <code>temperature_c</code>；至少一项是真值</p></div>
+    <div class="card"><h4>gps</h4><p><code>latitude_deg</code> <code>longitude_deg</code> <code>absolute_altitude_m</code> <code>fix_type</code> <code>satellites</code> <code>hdop</code></p></div>
+    <div class="card"><h4>home</h4><p>静态参考点：<code>age_ms</code> 必须为 <code>null</code>，值取起飞点</p></div>
+    <div class="card"><h4>task</h4><p>任务运行时出现：<code>id</code> <code>action</code> <code>phase</code> <code>percent</code> <code>started_at_ms</code></p></div>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>组</th><th>age 上限</th><th>超时后接收方</th></tr></thead>
+      <tbody>
+        <tr><td><code>facts</code> <code>pose</code> <code>gps</code></td><td>1000 ms</td><td>该组不可用；facts/pose 不可用 ⇒ 禁止新命令</td></tr>
+        <tr><td><code>battery</code></td><td>5000 ms</td><td>灰化</td></tr>
+        <tr><td><code>task</code></td><td>2000 ms</td><td>标"进度未知"，<b>不中止任务</b></td></tr>
+        <tr><td><code>home</code></td><td>不过期</td><td>—</td></tr>
+        <tr><td><code>link</code>（可选）</td><td>5000 ms</td><td>灰化；参考实现只在弱网注入时上报</td></tr>
+      </tbody>
+    </table>
+  </div>
+<pre class="code"><span class="c">// pose 只保留真正重要的四个字段</span>
+<span class="k">"pose"</span>: {
+  <span class="k">"age_ms"</span>: <span class="n">0</span>,
+  <span class="k">"heading_deg"</span>: <span class="n">137.5</span>,                    <span class="c">// 0=正北，顺时针，[0,360)</span>
+  <span class="k">"position_enu_m"</span>: { <span class="k">"east"</span>: <span class="n">0.4</span>, <span class="k">"north"</span>: <span class="n">0.9</span>, <span class="k">"up"</span>: <span class="n">2.04</span> },
+  <span class="k">"velocity_enu_m_s"</span>: { <span class="k">"east"</span>: <span class="n">0.0</span>, <span class="k">"north"</span>: <span class="n">1.0</span>, <span class="k">"up"</span>: <span class="n">0.0</span> }
+}</pre>
+  <div class="note">室内无定位时 <code>position_enu_m</code> 与 <code>velocity_enu_m_s</code> 可以是 <code>null</code>（键必须在），<code>heading_deg</code> 也必须在（值可为 <code>null</code>）——接收方不得因此判非法。</div>
+</section>
+
+<!-- 11 --------------------------------------------------------------- -->
+<section id="s11">
+  <h2 class="sec"><span class="n">11</span>事件：边，不是流</h2>
+  <p class="sub">只发一次、不重传、可丢。硬规则：<b>任何事件都不得是唯一信息来源</b>。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>类别</th><th>码</th></tr></thead>
+      <tbody>
+        <tr><td>会话</td><td><code>HELLO_ACCEPTED</code> <code>LINK_LOST</code> <code>LINK_RESTORED</code></td></tr>
+        <tr><td>授权</td><td><code>AUTHORITY_GRANTED</code> <code>AUTHORITY_LOST</code></td></tr>
+        <tr><td>飞行</td><td><code>ARMED</code> <code>DISARMED</code> <code>TAKEOFF_STARTED</code> <code>TAKEOFF_COMPLETED</code> <code>LANDING_STARTED</code> <code>LANDING_COMPLETED</code></td></tr>
+        <tr><td>任务</td><td><code>TASK_STARTED</code> <code>TASK_ARRIVED</code> <code>TASK_FAILED</code> <code>TASK_CANCELLED</code></td></tr>
+        <tr><td>告警与恢复</td><td><code>LOW_BATTERY</code> <code>FAILSAFE_ENGAGED</code> <code>FAILSAFE_CLEARED</code> <code>GPS_DEGRADED</code> <code>GPS_RESTORED</code> <code>CONTROL_OVERRUN</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub" style="margin-top:12px">劣化与恢复必须成对：<code>LINK_LOST↔LINK_RESTORED</code>、<code>GPS_DEGRADED↔GPS_RESTORED</code>、<code>FAILSAFE_ENGAGED↔FAILSAFE_CLEARED</code>。恢复只在状态<b>真的</b>回来时发。</p>
+</section>
+
+<!-- 12 --------------------------------------------------------------- -->
+<section id="s12">
+  <h2 class="sec"><span class="n">12</span>错误与防乒乓</h2>
+  <div class="cards">
+    <div class="card warn"><h4>收到 error 时，任何情况下禁止回 error</h4><p>连别的报文也别回。否则两端会无限对骂。</p></div>
+    <div class="card"><h4>不认识的 type：静默丢弃</h4><p>这是"新东西"。</p></div>
+    <div class="card warn"><h4>已知字段的未知枚举：拒绝并回 BAD_MESSAGE</h4><p>这是"老东西变了意思"，不能猜。</p></div>
+    <div class="card"><h4>命令类错误只走 result</h4><p>不要再用 error 说一遍。</p></div>
+    <div class="card"><h4>version 不符：最多回一次</h4><p><code>UNSUPPORTED_VERSION</code>，同一来源 5 s 内不重复。</p></div>
+  </div>
+  <h3>31 个错误码（节选）</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>类别</th><th>码</th></tr></thead>
+      <tbody>
+        <tr><td>协议</td><td><code>UNSUPPORTED_VERSION</code> <code>UNSUPPORTED_MESSAGE</code> <code>UNSUPPORTED_ACTION</code> <code>BAD_MESSAGE</code> <code>OUT_OF_RANGE</code></td></tr>
+        <tr><td>会话</td><td><code>TARGET_MISMATCH</code> <code>SESSION_MISMATCH</code> <code>NOT_CONNECTED</code> <code>SERVICE_UNAVAILABLE</code></td></tr>
+        <tr><td>授权</td><td><code>LEASE_BUSY</code> <code>LEASE_NOT_HELD</code> <code>LEASE_INVALID</code> <code>WINDOW_EXPIRED</code></td></tr>
+        <tr><td>前置条件</td><td><code>NOT_ARMABLE</code> <code>NOT_ARMED</code> <code>NOT_AIRBORNE</code> <code>ALREADY_AIRBORNE</code> <code>NOT_LANDED</code> <code>CONTROL_NOT_READY</code> <code>CONTROL_INACTIVE</code> <code>LANDING_IN_PROGRESS</code></td></tr>
+        <tr><td>并发与资源</td><td><code>BUSY</code> <code>REQUEST_CONFLICT</code> <code>RESOURCE_EXHAUSTED</code> <code>STATE_UNAVAILABLE</code></td></tr>
+        <tr><td>执行</td><td><code>EXECUTION_FAILED</code> <code>TASK_TIMEOUT</code> <code>TASK_PREEMPTED</code> <code>RESULT_UNKNOWN</code> <code>ACCEPTED</code> <code>ALREADY_SATISFIED</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 13 --------------------------------------------------------------- -->
+<section id="s13">
+  <h2 class="sec"><span class="n">13</span>单位与坐标</h2>
+  <p class="sub">全协议用度，不用弧度。PX4/ROS 内部是弧度，转换在 adapter 里做一次。</p>
+  <figure>
+    <svg viewBox="0 0 920 250" role="img" aria-label="航向：从正北顺时针 0 到 360 度；ENU：东、北、上">
+      <g font-family="ui-monospace, monospace" font-size="11">
+        <!-- compass -->
+        <circle cx="180" cy="125" r="80" fill="#0e161f" stroke="#22303f"/>
+        <line x1="180" y1="125" x2="180" y2="55" stroke="#448aff" stroke-width="2"/>
+        <text x="180" y="46" text-anchor="middle" fill="#448aff">N</text>
+        <text x="266" y="129" fill="#5d768f">E</text>
+        <text x="180" y="222" text-anchor="middle" fill="#5d768f">S</text>
+        <text x="92" y="129" fill="#5d768f">W</text>
+        <!-- 135° = 东南 -->
+        <line x1="180" y1="125" x2="230" y2="175" stroke="#ffc675" stroke-width="2"/>
+        <path d="M180 99 A26 26 0 1 1 198.4 143.4" fill="none" stroke="#ffc675" stroke-width="1.6"/>
+        <text x="219" y="112" fill="#ffc675">135°</text>
+        <text x="180" y="240" text-anchor="middle" fill="#e8f1fb" font-size="10">heading_deg：0=正北，顺时针，[0,360)</text>
+
+        <!-- ENU -->
+        <line x1="640" y1="170" x2="830" y2="170" stroke="#448aff" stroke-width="1.6"/>
+        <text x="838" y="174" fill="#448aff">east (E)</text>
+        <line x1="640" y1="170" x2="640" y2="60" stroke="#00c853" stroke-width="1.6"/>
+        <text x="646" y="52" fill="#00c853">north (N)</text>
+        <line x1="640" y1="170" x2="740" y2="100" stroke="#b39ddb" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="748" y="96" fill="#b39ddb">(east, north)</text>
+        <circle cx="640" cy="170" r="4" fill="#ffc675"/>
+        <text x="628" y="192" text-anchor="end" fill="#ffc675" font-size="10">HOME (0,0,0)</text>
+      </g>
+    </svg>
+    <figcaption>航向以正北为 0、顺时针增大（135° 指向东南）。ENU 原点 = 起飞点，<code>up</code> 为相对高度；地理坐标另用 WGS84 经纬度。</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>量</th><th>字段</th><th>单位</th></tr></thead>
+      <tbody>
+        <tr><td>航向</td><td><code>heading_deg</code></td><td>度，0=正北顺时针，仅显示、永不参与安全判断</td></tr>
+        <tr><td>角速度</td><td><code>yaw_rate_deg_s</code></td><td>度/秒，顺时针为正</td></tr>
+        <tr><td>线速度</td><td><code>*_m_s</code></td><td>米/秒</td></tr>
+        <tr><td>距离 / 高度</td><td><code>*_m</code></td><td>米</td></tr>
+        <tr><td>时间</td><td><code>at_ms</code> / <code>age_ms</code> / <code>ttl_ms</code></td><td>整数毫秒</td></tr>
+        <tr><td>电池</td><td><code>voltage_v</code> <code>current_a</code> <code>temperature_c</code> <code>remaining_percent</code></td><td>V / A / °C / %</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 14 --------------------------------------------------------------- -->
+<section id="s14">
+  <h2 class="sec"><span class="n">14</span>扩展与版本</h2>
+  <p class="sub">第 2 条与第 4 条刻意不对称：不认识的类型可以忽略，不认识的枚举不行。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>你收到</th><th>怎么做</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td>未知的 <code>type</code></td><td>静默丢弃 + 记日志，<b>不回 error</b></td><td>这是"新东西"</td></tr>
+        <tr><td>未知的 <code>data</code> 字段</td><td>忽略</td><td>前向兼容</td></tr>
+        <tr><td>已知字段的未知枚举值</td><td>拒绝并回 <code>BAD_MESSAGE</code></td><td>这是"老东西变了意思"</td></tr>
+        <tr><td>未在 <code>capabilities</code> 声明的 action</td><td><code>UNSUPPORTED_ACTION</code></td><td>别硬试</td></tr>
+        <tr><td><code>x-</code> 前缀的字段 / 能力 / 事件码</td><td>忽略，不得因此拒绝报文</td><td>厂商扩展位</td></tr>
+        <tr><td>主版本不是 2</td><td><code>UNSUPPORTED_VERSION</code>，不猜、不降级</td><td>破坏性变更换主版本</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>能力即数据</h3>
+<pre class="code"><span class="k">"capabilities"</span>: {
+  <span class="k">"arm"</span>: {}, <span class="k">"disarm"</span>: {},
+  <span class="k">"takeoff"</span>: { <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">20.0</span> } },
+  <span class="k">"land"</span>: {},
+  <span class="k">"velocity"</span>: { <span class="k">"max_forward_m_s"</span>: <span class="n">3.0</span>, <span class="k">"max_right_m_s"</span>: <span class="n">3.0</span>,
+                <span class="k">"max_up_m_s"</span>: <span class="n">1.0</span>, <span class="k">"max_yaw_rate_deg_s"</span>: <span class="n">90.0</span> },
+  <span class="k">"goto"</span>: { <span class="k">"frames"</span>: [<span class="s">"wgs84"</span>, <span class="s">"enu"</span>], <span class="k">"max_distance_m"</span>: <span class="n">500.0</span>,
+            <span class="k">"max_speed_m_s"</span>: <span class="n">5.0</span>, <span class="k">"acceptance_radius_m"</span>: <span class="n">1.0</span> },
+  <span class="k">"abort"</span>: {}          <span class="c">// 必须声明</span>
+}</pre>
+  <p class="sub"><b>键就是 <code>command.action</code> 的取值</b>，限值挂在键下。没有第二份"限值表"，"声明了却没限值"在结构上不可能出现。</p>
+</section>
+
+<!-- 15 --------------------------------------------------------------- -->
+<section id="s15">
+  <h2 class="sec"><span class="n">15</span>一致性验收</h2>
+  <p class="sub">"对齐"只有一句话：L1 + L2 全绿，然后在兼容矩阵里加一行。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>级别</th><th>内容</th><th>判据</th><th>必过</th></tr></thead>
+      <tbody>
+        <tr><td>L1 报文级</td><td>222 条向量：合法必须通过，非法必须死在指定层</td><td><code>validate.py</code> 全绿</td><td>✅</td></tr>
+        <tr><td>L2 会话级</td><td>12 个场景（见下）</td><td><code>conformance.py</code> 退出码 0</td><td>✅</td></tr>
+        <tr><td>L3 行为级</td><td>频率、重传次数、归零时限的时序容差</td><td>只出报告</td><td>❌（弱网会误杀）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>12 个场景</h3>
+  <ol style="columns:2;column-gap:34px">
+    <li>握手：hello → 心跳 → 状态</li>
+    <li>无租约发命令 → <code>LEASE_NOT_HELD</code></li>
+    <li>过期窗口 → <code>WINDOW_EXPIRED</code> 且状态不变</li>
+    <li>同 id 同内容重发 → 只执行一次</li>
+    <li>同 id 不同内容 → <code>REQUEST_CONFLICT</code></li>
+    <li>7 个动作的成功路径</li>
+    <li>goto 任务进度单调、终态 success</li>
+    <li>任务中 abort → <code>cancelled</code> + 停住</li>
+    <li>停心跳 3 s → 归零 + <code>AUTHORITY_LOST</code></li>
+    <li>超限速度 → 不运动 + <code>OUT_OF_RANGE</code></li>
+    <li>静默后重连 → 重新 hello、旧租约失效</li>
+    <li><code>x-</code> 扩展不被拒绝</li>
+  </ol>
+</section>
+
+<!-- 16 --------------------------------------------------------------- -->
+<section id="s16">
+  <h2 class="sec"><span class="n">16</span>三个坑（参考实现真的踩过）</h2>
+  <div class="cards">
+    <div class="card warn"><h4>窗口只能复用 300 ms 内的任意一个</h4><p>只认"最新那个"，Hub 落后 150 ms 就被误判过期。要保留最近所有未过期窗口。</p><p class="rule" style="margin-top:6px">B202</p></div>
+    <div class="card warn"><h4>样本停了必须归零</h4><p>保留最后一条 <code>velocity</code> 会让飞机一直飞。超过窗口没新样本就要清零，通道可以继续开着。</p><p class="rule" style="margin-top:6px">B802</p></div>
+    <div class="card warn"><h4>心跳里的窗口可能已过期</h4><p>它只证明回程链路通。因为窗口过期就丢租约，等于飞行中自己解除控制权。</p><p class="rule" style="margin-top:6px">B207</p></div>
+  </div>
+</section>
+
+<!-- 17 --------------------------------------------------------------- -->
+<section id="s17">
+  <h2 class="sec"><span class="n">17</span>v1 → v2 的变化</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>项目</th><th>v1.1</th><th>v2.0</th></tr></thead>
+      <tbody>
+        <tr><td>报文种类</td><td>14</td><td>12（状态三合一、授权二合一、去 heartbeat_response、加 bye）</td></tr>
+        <tr><td>能力表达</td><td><code>capabilities[]</code> + <code>limits{}</code></td><td><code>capabilities{}</code>，键=动作名</td></tr>
+        <tr><td>命令关联</td><td><code>request_session_id</code> + <code>request_sequence</code></td><td>客户端生成 <code>id</code></td></tr>
+        <tr><td>生命周期</td><td>只有"提交→8 s 结果"</td><td>discrete / task</td></tr>
+        <tr><td>进度</td><td>无</td><td><code>state.task</code>（不新增报文）</td></tr>
+        <tr><td>状态</td><td>三条消息</td><td>一条，六组，每组 <code>age_ms</code></td></tr>
+        <tr><td>事件</td><td>无</td><td>21 个码</td></tr>
+        <tr><td>角速度</td><td><code>rad/s</code></td><td><code>deg/s</code></td></tr>
+        <tr><td>结果状态</td><td><code>accepted</code> 等 5 个</td><td>6 个（<code>success</code>，新增 <code>cancelled</code>）</td></tr>
+        <tr><td>维护</td><td><code>reboot</code>（v1.1 已删）</td><td>不设，走带外</td></tr>
+        <tr><td>认证</td><td>无</td><td>无（预留字段，不校验）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 18 --------------------------------------------------------------- -->
+<section id="s18">
+  <h2 class="sec"><span class="n">18</span>文件与命令</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>想知道什么</th><th>看哪里</th></tr></thead>
+      <tbody>
+        <tr><td>规范正文（权威）</td><td><a href="../UDP%20Control%20Protocol%20v2.0.md">UDP Control Protocol v2.0.md</a></td></tr>
+        <tr><td>机载端怎么实现</td><td><a href="../AGENT_INTEGRATION.md">AGENT_INTEGRATION.md</a></td></tr>
+        <tr><td>时序与故障规则（62 条）</td><td><a href="v2/behavior.md">protocol/v2/behavior.md</a></td></tr>
+        <tr><td>结构定义</td><td><a href="v2/message.schema.json">protocol/v2/message.schema.json</a></td></tr>
+        <tr><td>合法 / 非法向量</td><td><a href="v2/fixtures.json">protocol/v2/fixtures.json</a></td></tr>
+        <tr><td>部署运维</td><td><a href="../LAN_DEPLOYMENT.md">LAN_DEPLOYMENT.md</a></td></tr>
+        <tr><td>公网边界</td><td><a href="../PUBLIC_EDGE.md">PUBLIC_EDGE.md</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+<pre class="code"><span class="c"># A. Hub 侧（在 drone_server/ 目录下）</span>
+python3 docs/protocol/v2/validate.py            <span class="c"># 合同自检，不需要任何服务</span>
+./scripts/run_hub.sh                            <span class="c"># 网页 8080，agent UDP 8081</span>
+python3 tools/lan_smoke.py --url http://127.0.0.1:8080 --drone-id sim-drone-01
+
+<span class="c"># B. 无人机侧（在 sim_uav/ 目录下）</span>
+python3 -m sim_uav --hub-host 127.0.0.1 --hub-port 8081
+
+<span class="c"># C. 黑盒验收任意 agent（在 uav_ws/ 目录下；不启动 Hub，工具自己当假 Hub）</span>
+python3 sim_uav/tools/conformance.py --agent 127.0.0.1:8090 --listen 0.0.0.0:8081</pre>
+  <footer>
+    UDP Control Protocol v2.0 · 本页是合同的可视化导读，与
+    <code>docs/UDP Control Protocol v2.0.md</code> 冲突时以正文为准。
+    单文件、无外部依赖，可直接用浏览器打开或打印。
+  </footer>
+</section>
+</main>
+</div>
+</body>
+</html>

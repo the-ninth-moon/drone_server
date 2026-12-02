@@ -14,6 +14,7 @@
 | 材料 | 内容 | 谁读 |
 |---|---|---|
 | **本文** | 规范性要求（"必须/禁止"），人读 | 实现者 |
+| [协议图解](<./protocol/V2 协议图解.html>) | 单文件可视化导读（拓扑/时序/状态机），与本文冲突时以本文为准 | 第一遍读的人 |
 | [`protocol/v2/message.schema.json`](./protocol/v2/message.schema.json) | 报文结构、枚举、取值范围（JSON Schema 2020-12） | 校验器、CI |
 | [`protocol/v2/behavior.md`](./protocol/v2/behavior.md) | 时序、时限、故障行为；每条带 `B` 编号 | 实现者、验收脚本 |
 | [`protocol/v2/fixtures.json`](./protocol/v2/fixtures.json) | 222 条合法/非法向量，每条标明必须死在哪一层 | 一致性验收 |

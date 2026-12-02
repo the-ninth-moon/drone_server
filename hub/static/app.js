@@ -184,6 +184,7 @@
   function statusText(facts) {
     if (facts.connected === false) return "未连接";
     const phase = flightPhaseText(facts);
+    if (phase === "ground") return facts.armed ? "已解锁" : "待机";
     if (phase) return phase;
     return facts.in_air ? "飞行中" : facts.armed ? "已解锁" : "待机";
   }

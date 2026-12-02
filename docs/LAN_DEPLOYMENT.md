@@ -58,8 +58,8 @@ open http://<hub-ip>:8080/
 在机载电脑上（或先用参考实现验证链路）：
 
 ```bash
-# 参考实现
-python3 -m sim_uav --hub-host <hub-ip> --hub-port 8081
+# 参考实现（在 drone_server/ 目录下）
+PYTHONPATH=sim_uav python3 -m sim_uav --hub-host <hub-ip> --hub-port 8081
 ```
 
 第三方 agent 只需把自己的 Hub 地址配成 `<hub-ip>:8081`。接管步骤：

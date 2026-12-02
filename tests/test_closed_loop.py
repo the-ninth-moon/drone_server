@@ -1,7 +1,7 @@
-"""Closed loop: the real Hub and the reference agent, over real UDP.
+"""Closed loop: the real Hub and the bundled reference agent, over real UDP.
 
 This is the test that proves the two implementations agree, not just that each
-one agrees with itself.  It skips when the sibling `sim_uav` checkout is absent.
+one agrees with itself.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from hub.runtime import HubRuntime
 
-SIM_ROOT = Path(__file__).resolve().parents[2] / "sim_uav"
+SIM_ROOT = Path(__file__).resolve().parents[1] / "sim_uav"
 if str(SIM_ROOT) not in sys.path:
     sys.path.insert(0, str(SIM_ROOT))
 

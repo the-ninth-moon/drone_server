@@ -7,16 +7,16 @@
 ## 分层
 
 ```
-drone_server/                     sim_uav/
+drone_server/
 ├── hub/                          ├── sim_uav/
-│   ├── contract.py  ←── 同一份 ──→  ├── contract.py
+│   ├── contract.py  ←── 同一份 ──→  ├── sim_uav/contract.py
 │   ├── control.py                  │   ├── agent.py      报文 → 状态机
 │   ├── runtime.py                  │   ├── authority.py  窗口/租约/去重
 │   ├── registry.py                 │   ├── tasks.py      goto 任务机
 │   ├── models.py                   │   ├── physics.py    点质量物理
-│   ├── web.py                      │   ├── state.py      六组状态
+│   ├── web.py                      │   ├── state.py      六组状态 + flight_phase
 │   └── static/                     │   └── runtime.py    UDP + 弱网注入
-└── docs/protocol/v2/               └── tools/conformance.py
+└── docs/protocol/v2/               └── sim_uav/tools/conformance.py
     └── schema · fixtures · behavior.md
 ```
 
@@ -29,24 +29,21 @@ drone_server/                     sim_uav/
 
 Hub 侧 `control.py` 全程不 import `asyncio`，agent 侧 `authority.py`/`tasks.py` 不碰 socket：**能脱离网络单测的逻辑都被切出来了**。
 
-## 为什么 `contract.py` 是复制的
+## 为什么 `contract.py` 在 `hub/` 与 `sim_uav/` 中保持同源副本
 
-两个仓库独立，不引子模块、不引构建系统。做法是**逐字节拷贝 + 哈希断言**：
+两个模块相互解耦（不引构建系统），同时第三方机载仓库（如外部 ROS 1 `drone_ws`）只需拷走单个 `contract.py` 即可跑在 Python 3.8+ 机载电脑上。做法是**逐字节拷贝 + 哈希断言**：
 
 ```bash
-tests/test_contract_parity.py   # 两边 sha256 不一致就红
+pytest tests/test_contract_parity.py   # 两边 sha256 不一致就红
 ```
-
-好处：机载电脑上只要拷两个文件（`contract.py` + 你的 adapter）就能实现合同，不需要我们的包。
-代价：改合同时要同步两份拷贝——这条由测试兜住，不是靠自觉。
 
 ## 为什么 Hub 不再有三份校验器
 
 v1 有三套手写校验（Hub 用 jsonschema、实机 agent 手写、模拟机手写），漂移过两次。v2 的规则是：
 
 1. 结构写在 `message.schema.json`；
-2. 向量写在 `fixtures.json`（222 条，每条标明必须死在哪一层）；
-3. **唯一实现**是 `contract.py`，Hub 和 agent 都 import 它；
+2. 向量写在 `fixtures.json`（249 条，每条标明必须死在哪一层）；
+3. **唯一实现**是 `contract.py`，Hub、内置 `sim_uav` 与外部 ROS 1 `drone_ws` 都直接 import 它；
 4. 改了 schema 必须重跑 `make_fixtures.py` + `validate.py`，否则覆盖率闸门直接失败。
 
 `jsonschema` 现在只用于离线工具 `validate.py`，**不在 Hub 运行时**（有测试断言 Hub 不许 import 它）。

@@ -7,6 +7,7 @@
 | 实现 | 机型 / 固件 | arm | takeoff | land | velocity | goto | event | L1 | L2 | 备注 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `sim_uav` | SimUAV sim-2.1.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 12/12 | 参考实现（v2.1） |
+| `drone_ws` | ROS 1 Noetic + PX4 v1.14.3 SITL (`iris`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 12/12 | `--profile real`；`wgs84`/`enu` 均支持 |
 | `drone_server` (Hub) | — | — | — | — | — | — | — | — | — | Hub 侧，用 `test_closed_loop.py` 与 sim 闭环验证 |
 | 待填 | | | | | | | | | | |
 
@@ -17,6 +18,7 @@
 | 实现 | `timeout_ms`（takeoff/land） | `facts.flight_phase` | `goto.relative_altitude_m` | `x-` 动作/事件/上报组 |
 |---|---|---|---|---|
 | `sim_uav` | 可配置（示例 30000） | ✅ 四态 | ✅ 0.5–120 m | ✅ 动作/事件/状态组均验证 |
+| `drone_ws` (ROS 1 + PX4 SITL) | ✅ 30000 / 30000 | ✅ 四态 | ✅ 0.5–30.0 m | ✅ 未声明 `x-` 动作拒收 `UNSUPPORTED_ACTION` |
 | `drone_server` (Hub) | ✅ 按声明等待 | ✅ 透传并优先显示 | ✅ 发出前门禁 | ✅ 已声明即放行 |
 | 待填 | | | | |
 
@@ -37,4 +39,4 @@ python3 sim_uav/tools/conformance.py --agent <IP>:8090 --drone-id <id> --profile
 | 日期 | 实现 | 结果 | 备注 |
 |---|---|---|---|
 | 2026-12 | `sim_uav` sim-2.1.0 | L1 249/249、L2 12/12 | 正常链路与 20% 丢包 + 80 ms 延迟链路各跑一遍 |
-| 待补 | ROS 1 + PX4 SITL 桥接 | — | 本项目之外，由机载侧按 `AGENT_INTEGRATION.md` 实现后填入 |
+| 2026-12 | `drone_ws` ROS 1 + PX4 v1.14.3 SITL | L1 249/249、L2 12/12 | `conformance.py --profile real`，实飞观测四态 `flight_phase` 全覆盖 |

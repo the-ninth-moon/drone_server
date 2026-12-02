@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UDP Control Protocol v2.1 · 图解</title>
+<title>UDP Control Protocol v2.1 · 协议图解与实战参考</title>
 <style>
   :root {
     --bg: #0b1218; --panel: #121a22; --panel-2: #16202b; --line: #22303f;
@@ -19,30 +19,31 @@
   }
   a { color: var(--blue); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .page { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  .page { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
   /* ---------------------------------------------------------------- nav */
   nav {
     position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto;
-    padding: 28px 18px 40px; border-right: 1px solid var(--line);
+    padding: 26px 18px 40px; border-right: 1px solid var(--line);
   }
   nav .brand { font-weight: 700; letter-spacing: .04em; color: var(--amber); font-size: .82rem; }
-  nav h2 { font-size: 1rem; margin: 6px 0 18px; }
+  nav h2 { font-size: 1rem; margin: 6px 0 16px; }
   nav ol { list-style: none; margin: 0; padding: 0; counter-reset: sec; }
   nav li { counter-increment: sec; margin: 2px 0; }
-  nav li a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--dim); font-size: .86rem; }
-  nav li a::before { content: counter(sec, decimal-leading-zero) "  "; color: #4d6479; font-family: var(--mono); font-size: .78rem; }
-  nav li a:hover { background: #182432; color: var(--ink); text-decoration: none; }
+  nav li a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--dim); font-size: .85rem; transition: background .15s, color .15s; }
+  nav li a::before { content: counter(sec, decimal-leading-zero) "  "; color: #4d6479; font-family: var(--mono); font-size: .76rem; }
+  nav li a:hover, nav li a.active { background: #182432; color: var(--ink); text-decoration: none; }
+  nav li a.active::before { color: var(--amber); }
   /* --------------------------------------------------------------- main */
   main { padding: 32px 44px 96px; min-width: 0; }
   header.hero { border-bottom: 1px solid var(--line); padding-bottom: 26px; margin-bottom: 34px; }
   .eyebrow { font-size: .74rem; letter-spacing: .18em; color: var(--amber); text-transform: uppercase; margin: 0 0 10px; }
   h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 12px; }
-  .lede { color: var(--dim); max-width: 62ch; margin: 0 0 22px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .lede { color: var(--dim); max-width: 68ch; margin: 0 0 22px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
   .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .stat b { display: block; font-size: 1.5rem; color: var(--amber); font-family: var(--mono); line-height: 1.2; }
+  .stat b { display: block; font-size: 1.45rem; color: var(--amber); font-family: var(--mono); line-height: 1.2; }
   .stat span { font-size: .8rem; color: var(--dim); }
-  section { margin: 0 0 52px; scroll-margin-top: 20px; }
+  section { margin: 0 0 54px; scroll-margin-top: 20px; }
   h2.sec { display: flex; align-items: baseline; gap: 12px; font-size: 1.24rem; margin: 0 0 6px; }
   h2.sec .n { font-family: var(--mono); font-size: .82rem; color: #4d6479; }
   .sub { color: var(--dim); margin: 0 0 18px; font-size: .92rem; }
@@ -63,13 +64,13 @@
   pre.code {
     background: #0e161f; border: 1px solid var(--line); border-left: 3px solid var(--blue);
     border-radius: 8px; padding: 14px 16px; overflow-x: auto;
-    font-family: var(--mono); font-size: .82rem; line-height: 1.65; color: #cfe0f7; margin: 14px 0;
+    font-family: var(--mono); font-size: .81rem; line-height: 1.62; color: #cfe0f7; margin: 14px 0;
   }
   pre.code .k { color: #8fb8e8; }
   pre.code .s { color: #9ee6a8; }
   pre.code .n { color: var(--amber); }
-  pre.code .c { color: #5d768f; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); gap: 12px; margin: 16px 0; }
+  pre.code .c { color: #67809a; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(192px, 1fr)); gap: 12px; margin: 16px 0; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
   .card h4 { margin: 0 0 6px; font-size: .9rem; color: #cfe0f7; }
   .card p { margin: 0; font-size: .85rem; color: var(--dim); }
@@ -77,21 +78,48 @@
   .card.warn h4 { color: var(--amber); }
   .card.ok { border-color: #1d4b30; background: #0f1c15; }
   .card.ok h4 { color: var(--green); }
+  .card.info { border-color: #1e3a63; background: #111b27; }
+  .card.info h4 { color: #8fb8e8; }
   .tag { display: inline-block; font-family: var(--mono); font-size: .72rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
   .tag.a2h { color: var(--green); border-color: #1d4b30; }
   .tag.h2a { color: var(--blue); border-color: #1e3a63; }
   .tag.both { color: var(--violet); border-color: #3d3355; }
+  .tag.v21 { color: var(--amber); border-color: #6b4a2a; background: #1a1610; }
   .rule { font-family: var(--mono); font-size: .74rem; color: var(--amber); }
   figure { margin: 20px 0; }
   figure svg { display: block; width: 100%; height: auto; background: #0e161f; border: 1px solid var(--line); border-radius: 10px; }
   figcaption { color: var(--dim); font-size: .8rem; margin-top: 8px; }
   .note { border-left: 3px solid var(--amber); background: #1a1610; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: .88rem; color: #e6d4b8; margin: 16px 0; }
+  /* ---------------------------------------------------------- interactive */
+  .sim-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 18px 0; }
+  .sim-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sim-head h4 { margin: 0; font-size: .95rem; color: #cfe0f7; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill-btn {
+    cursor: pointer; background: var(--panel-2); color: var(--dim); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 12px; font: 12px/1.4 var(--mono); transition: all .15s;
+  }
+  .pill-btn:hover { color: var(--ink); border-color: var(--blue); }
+  .pill-btn.active { background: #1a2d44; color: var(--ink); border-color: var(--blue); font-weight: 600; }
+  .sim-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 18px; }
+  .tab-btn {
+    cursor: pointer; background: var(--panel); color: var(--dim); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 14px; font: 600 13px/1.4 inherit; transition: all .15s;
+  }
+  .tab-btn:hover { color: var(--ink); border-color: #3a526c; }
+  .tab-btn.active { background: #182738; color: var(--amber); border-color: var(--amber); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .trace-step { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); margin-bottom: 12px; }
+  .trace-step header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; font-weight: 600; color: #cfe0f7; font-size: .9rem; }
   footer { border-top: 1px solid var(--line); padding-top: 18px; color: var(--dim); font-size: .84rem; }
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
     .page { grid-template-columns: 1fr; }
     nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     nav ol { columns: 2; }
     main { padding: 24px 18px 64px; }
+    .sim-grid { grid-template-columns: 1fr; }
   }
   @media print {
     body { background: #fff; color: #111; }
@@ -99,6 +127,7 @@
     .page { grid-template-columns: 1fr; }
     figure svg { background: #fff; }
     a { color: #0a58ca; }
+    .tab-panel { display: block !important; margin-bottom: 24px; }
   }
 </style>
 </head>
@@ -106,65 +135,67 @@
 <div class="page">
 <nav>
   <div class="brand">UDP CONTROL · v2.1</div>
-  <h2>协议图解</h2>
-  <ol>
+  <h2>协议图解与实战</h2>
+  <ol id="toc">
     <li><a href="#s1">一分钟看懂</a></li>
-    <li><a href="#s2">角色与链路</a></li>
+    <li><a href="#s2">角色与三条链路</a></li>
     <li><a href="#s3">一条报文</a></li>
     <li><a href="#s4">12 种报文</a></li>
-    <li><a href="#s5">一次会话</a></li>
+    <li><a href="#s5">一次完整会话</a></li>
     <li><a href="#s6">窗口：时间盒</a></li>
     <li><a href="#s7">租约：谁在飞</a></li>
     <li><a href="#s8">命令与任务</a></li>
-    <li><a href="#s9">抢占</a></li>
-    <li><a href="#s10">状态六组</a></li>
-    <li><a href="#s11">事件</a></li>
+    <li><a href="#s9">抢占与互斥</a></li>
+    <li><a href="#s10">状态六组与 flight_phase</a></li>
+    <li><a href="#s11">事件：边，不是流</a></li>
     <li><a href="#s12">错误与防乒乓</a></li>
     <li><a href="#s13">单位与坐标</a></li>
     <li><a href="#s14">扩展与版本</a></li>
     <li><a href="#s15">一致性验收</a></li>
-    <li><a href="#s16">三个坑</a></li>
-    <li><a href="#s17">v1 → v2</a></li>
-    <li><a href="#s18">文件与命令</a></li>
+    <li><a href="#s16">实战：模拟机 vs ROS1</a></li>
+    <li><a href="#s17">三个常见坑</a></li>
+    <li><a href="#s18">v1 → v2.0 → v2.1</a></li>
+    <li><a href="#s19">文件与运行命令</a></li>
   </ol>
 </nav>
 
 <main>
 <header class="hero">
-  <p class="eyebrow">Single source of truth</p>
-  <h1>UDP Control Protocol v2.1<br>一页看懂</h1>
+  <p class="eyebrow">Single source of truth · Wire version = 2</p>
+  <h1>UDP Control Protocol v2.1<br>协议图解与实机/仿真对照</h1>
   <p class="lede">
-    一份合同，两个参考实现：Hub（<code>drone_server</code>）与模拟无人机（<code>sim_uav</code>）。
-    别人要对齐的东西只有一样——<b>跑得过 249 条向量和 12 个场景</b>。飞控是 PX4、ArduPilot 还是大疆，内部是 ROS1 还是 ROS2，合同不管。
+    一份合同，三套已对齐实现：<b>地面控制 Hub（<code>drone_server</code>）</b>、<b>内置纯 Python 模拟无人机（<code>sim_uav</code>）</b>以及<b>机载 ROS 1 Noetic + PX4 SITL 桥接端（<code>drone_ws</code>）</b>。
+    协议线版本保持整数 <code>2</code>，v2.1 以纯加法解决真实飞行中的超时、过渡态竞争、航点高度包络与 <code>x-</code> 扩展落地问题。
   </p>
   <div class="stats">
-    <div class="stat"><b>12</b><span>报文 / 6 个族</span></div>
-    <div class="stat"><b>7</b><span>核心动作</span></div>
-    <div class="stat"><b>6+1</b><span>状态组</span></div>
+    <div class="stat"><b>12</b><span>报文种类 / 6 个族</span></div>
+    <div class="stat"><b>7 + x-</b><span>核心动作 + 扩展</span></div>
+    <div class="stat"><b>6+1</b><span>状态组 + x-*</span></div>
     <div class="stat"><b>64</b><span>行为规则 B101–B804</span></div>
-    <div class="stat"><b>249</b><span>条文向量</span></div>
+    <div class="stat"><b>249</b><span>权威测试向量</span></div>
+    <div class="stat"><b>12/12</b><span>sim_uav &amp; PX4 实测全过</span></div>
   </div>
 </header>
 
 <!-- 1 ---------------------------------------------------------------- -->
 <section id="s1">
   <h2 class="sec"><span class="n">01</span>一分钟看懂</h2>
-  <p class="sub">如果只记五句话，记这五句。</p>
+  <p class="sub">先记住这五条核心铁律，后面的细节都能自己推出来。</p>
   <div class="cards">
-    <div class="card"><h4>Hub 只发命令，agent 只碰飞控</h4><p>网页永远不直连飞行器；飞行器永远不解析网页。</p></div>
-    <div class="card"><h4>窗口抗重放，租约定控制者</h4><p>命令必须引用一个 300 ms 内发出的窗口；控制权同一时刻只属于一个人。</p></div>
-    <div class="card"><h4>两条生命周期</h4><p>瞬时动作 8 s 出结果；<code>goto</code> 这类任务靠 <code>state.task</code> 报进度，终态给一次结果。</p></div>
-    <div class="card"><h4>状态是流，事件是边</h4><p>状态 10 Hz 持续覆盖；事件只发一次、可丢，且<b>永远不能是唯一信息源</b>。</p></div>
-    <div class="card"><h4>未知即 null</h4><p>不知道就写 <code>null</code>，不许编造、不许用 0 顶替、不许沿用旧值。</p></div>
+    <div class="card"><h4>Hub 只发命令，agent 只碰飞控</h4><p>网页永远不直连飞行器；飞行器永远不解析 HTTP/WebSocket。</p></div>
+    <div class="card"><h4>窗口抗重放，租约定控制者</h4><p>请求必须引用 300 ms 时间窗；同一时刻至多一位操作者持有租约。</p></div>
+    <div class="card info"><h4>两条生命周期 + 可声明超时</h4><p>离散动作按 <code>timeout_ms</code>（默认 8 s，PX4 起降建议 30 s）；<code>goto</code> 等任务靠 <code>state.task</code> 报进度。</p></div>
+    <div class="card ok"><h4>状态是流，事件是边</h4><p><code>state</code> 10 Hz 覆盖更新；<code>flight_phase</code> 直接表达四态起降；事件可丢，永不作唯一信源。</p></div>
+    <div class="card"><h4>未知即 null，超限绝不裁剪</h4><p>不能确定就写 <code>null</code>（不准用 0 顶替）；超过能力包络一律 <code>OUT_OF_RANGE</code> 拒绝。</p></div>
   </div>
 </section>
 
 <!-- 2 ---------------------------------------------------------------- -->
 <section id="s2">
   <h2 class="sec"><span class="n">02</span>角色与三条链路</h2>
-  <p class="sub">三条链路，只规范两条。A↔F 是各家自己的事。</p>
+  <p class="sub">合同只约束中间的 <code>H ↔ A</code> UDP 线协议。右侧内部既可以是零依赖的 <code>sim_uav</code>，也可以是机载 ROS 1 + MAVSDK + PX4 栈。</p>
   <figure>
-    <svg viewBox="0 0 920 330" role="img" aria-label="拓扑：浏览器经 WebSocket 连 Hub，Hub 经 UDP 连 agent，agent 连飞控">
+    <svg viewBox="0 0 960 360" role="img" aria-label="拓扑：网页经 WS 连 Hub，Hub 经 UDP v2.1 连 sim_uav 或机载 ROS 1 drone_ws">
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/>
@@ -173,96 +204,106 @@
           <path d="M0 0 L10 5 L0 10 z" fill="#93a7bd"/>
         </marker>
       </defs>
-      <!-- boxes -->
-      <g font-family="ui-monospace, monospace" font-size="13">
-        <rect x="20" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#22303f"/>
-        <text x="120" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">网页 / App</text>
-        <text x="120" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">operator client</text>
-        <text x="120" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">只跟 Hub 说话</text>
+      <g font-family="ui-monospace, monospace" font-size="12">
+        <!-- Web -->
+        <rect x="20" y="110" width="185" height="106" rx="10" fill="#16202b" stroke="#22303f"/>
+        <text x="112" y="142" text-anchor="middle" fill="#e8f1fb" font-size="14">网页 / App</text>
+        <text x="112" y="166" text-anchor="middle" fill="#93a7bd" font-size="11">/ws/v1 · /api/v1/drones</text>
+        <text x="112" y="188" text-anchor="middle" fill="#93a7bd" font-size="11">优先显示 flight_phase</text>
 
-        <rect x="360" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#1e3a63"/>
-        <text x="460" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">Hub</text>
-        <text x="460" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">drone_server</text>
-        <text x="460" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">授权 · 编排 · 聚合</text>
+        <!-- Hub -->
+        <rect x="305" y="110" width="210" height="106" rx="10" fill="#16202b" stroke="#1e3a63"/>
+        <text x="410" y="142" text-anchor="middle" fill="#e8f1fb" font-size="14">Hub (drone_server)</text>
+        <text x="410" y="166" text-anchor="middle" fill="#a8c7f0" font-size="11">hub/control.py · contract.py</text>
+        <text x="410" y="188" text-anchor="middle" fill="#93a7bd" font-size="11">租约仲裁 · 重传 · 超时跟踪</text>
 
-        <rect x="700" y="66" width="200" height="96" rx="10" fill="#16202b" stroke="#1d4b30"/>
-        <text x="800" y="98" text-anchor="middle" fill="#e8f1fb" font-size="14">vehicle agent</text>
-        <text x="800" y="120" text-anchor="middle" fill="#93a7bd" font-size="11">sim_uav / 实机</text>
-        <text x="800" y="142" text-anchor="middle" fill="#93a7bd" font-size="11">判据 · 执行 · 遥测</text>
+        <!-- Branch 1: sim_uav -->
+        <rect x="640" y="24" width="300" height="114" rx="10" fill="#0f1c15" stroke="#1d4b30"/>
+        <text x="790" y="52" text-anchor="middle" fill="#9ee6a8" font-size="13">sim_uav（同仓参考实现）</text>
+        <text x="790" y="75" text-anchor="middle" fill="#cfe0f7" font-size="11">drone_server/sim_uav/ · 纯 Python</text>
+        <text x="790" y="96" text-anchor="middle" fill="#93a7bd" font-size="11">SimAgent + 点质量物理 + StateBuilder</text>
+        <text x="790" y="118" text-anchor="middle" fill="#ffc675" font-size="10">本地即跑 · 可注丢包延迟 · conformance 12/12</text>
 
-        <rect x="700" y="236" width="200" height="66" rx="10" fill="#0f151c" stroke="#3d3355" stroke-dasharray="5 5"/>
-        <text x="800" y="262" text-anchor="middle" fill="#b39ddb" font-size="12">飞控</text>
-        <text x="800" y="284" text-anchor="middle" fill="#93a7bd" font-size="11">PX4 / ArduPilot / DJI</text>
+        <!-- Branch 2: drone_ws ROS1 PX4 -->
+        <rect x="640" y="164" width="300" height="172" rx="10" fill="#131c27" stroke="#3d3355"/>
+        <text x="790" y="190" text-anchor="middle" fill="#b39ddb" font-size="13">drone_ws（Orin NX ROS 1 + PX4）</text>
+        <text x="790" y="213" text-anchor="middle" fill="#cfe0f7" font-size="11">tools/drone_client/ (V2AgentCore)</text>
+        <line x1="665" y1="228" x2="915" y2="228" stroke="#2a394a" stroke-dasharray="4 4"/>
+        <text x="790" y="248" text-anchor="middle" fill="#93a7bd" font-size="10">ROS 1 /drone/*（不归合同管）</text>
+        <text x="790" y="268" text-anchor="middle" fill="#cfe0f7" font-size="11">drone_px4_node (MAVSDK + rospy)</text>
+        <line x1="665" y1="282" x2="915" y2="282" stroke="#2a394a" stroke-dasharray="4 4"/>
+        <text x="790" y="302" text-anchor="middle" fill="#9ee6a8" font-size="11">PX4 v1.14.3 SITL (Gazebo Classic)</text>
+        <text x="790" y="322" text-anchor="middle" fill="#ffc675" font-size="10">或实机飞控串口 · --profile real 12/12</text>
+
+        <!-- Links -->
+        <line x1="205" y1="154" x2="301" y2="154" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="305" y1="174" x2="209" y2="174" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="255" y="144" text-anchor="middle" fill="#448aff" font-size="10">WS 10 Hz</text>
+        <text x="255" y="194" text-anchor="middle" fill="#93a7bd" font-size="10">操作 / 快照</text>
+
+        <!-- Hub <-> Agents -->
+        <path d="M515 150 L580 150 L580 82 L636 82" fill="none" stroke="#00c853" stroke-width="2" marker-end="url(#ar2)"/>
+        <path d="M515 174 L580 174 L580 236 L636 236" fill="none" stroke="#b39ddb" stroke-width="2" marker-end="url(#ar2)"/>
+        <text x="578" y="140" text-anchor="middle" fill="#ffc675" font-size="11">UDP v2.1</text>
+        <text x="578" y="200" text-anchor="middle" fill="#93a7bd" font-size="10">共享同一份</text>
+        <text x="578" y="214" text-anchor="middle" fill="#93a7bd" font-size="10">contract.py</text>
       </g>
-      <!-- links -->
-      <line x1="220" y1="114" x2="356" y2="114" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
-      <line x1="360" y1="134" x2="224" y2="134" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
-      <text x="290" y="104" text-anchor="middle" fill="#448aff" font-size="11" font-family="ui-monospace, monospace">WS JSON · 10 Hz</text>
-      <text x="290" y="156" text-anchor="middle" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">操作意图 / 快照</text>
-
-      <line x1="560" y1="114" x2="696" y2="114" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
-      <line x1="700" y1="134" x2="564" y2="134" stroke="#448aff" stroke-width="2" marker-end="url(#ar)"/>
-      <text x="630" y="104" text-anchor="middle" fill="#448aff" font-size="11" font-family="ui-monospace, monospace">UDP · v2</text>
-      <text x="630" y="156" text-anchor="middle" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">合同规范的部分</text>
-
-      <line x1="800" y1="162" x2="800" y2="232" stroke="#93a7bd" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ar2)"/>
-      <text x="812" y="202" fill="#93a7bd" font-size="11" font-family="ui-monospace, monospace">不归合同管</text>
     </svg>
-    <figcaption>O↔H 是 Hub 的内部接口；H↔A 是唯一有合同效力的链路；A↔F 由各实现自己决定。</figcaption>
+    <figcaption>Hub 侧 <code>hub/contract.py</code>、模拟机 <code>sim_uav/sim_uav/contract.py</code>、机载端 <code>drone_ws/tools/drone_client/contract.py</code> 三份代码逐字节一致，由哈希门禁守护。</figcaption>
   </figure>
 </section>
 
 <!-- 3 ---------------------------------------------------------------- -->
 <section id="s3">
   <h2 class="sec"><span class="n">03</span>一条报文</h2>
-  <p class="sub">七个顶层字段必填，一个数据报一条报文，UTF-8 JSON，≤1200 字节，不分片。</p>
+  <p class="sub">七个顶层字段必填，单条 UDP 数据报即一条报文，UTF-8 JSON，<code>≤ 1200</code> 字节，禁止 NaN/Infinity、重复键或深度 &gt; 16。</p>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>字段</th><th>类型</th><th>语义</th></tr></thead>
+      <thead><tr><th>字段</th><th>类型</th><th>约束与语义</th></tr></thead>
       <tbody>
-        <tr><td><code>version</code></td><td>int</td><td>必须是 <code>2</code>。不符 → <code>UNSUPPORTED_VERSION</code>，不猜、不降级</td></tr>
-        <tr><td><code>type</code></td><td>string</td><td>12 种之一。未知 → <b>静默丢弃</b>，不回 error</td></tr>
-        <tr><td><code>drone_id</code></td><td>string</td><td><code>^[a-z0-9][a-z0-9._-]{0,63}$</code>，全系统唯一</td></tr>
-        <tr><td><code>session_id</code></td><td>uuid4</td><td>发送方本进程会话；agent 重启必须换新</td></tr>
-        <tr><td><code>sequence</code></td><td>int</td><td>1…2³¹−1 递增回绕。只做诊断/去重辅助，<b>不承载语义</b></td></tr>
-        <tr><td><code>timestamp_ms</code></td><td>int</td><td>发送方本地钟，<b>允许不准</b>；禁止用来判新鲜度或跨设备排序</td></tr>
-        <tr><td><code>data</code></td><td>object</td><td>按 <code>type</code> 定，见合同 §5</td></tr>
+        <tr><td><code>version</code></td><td>int</td><td>必须严格为整数 <code>2</code>（<b>v2.1 同样填 2</b>）。不符 → <code>UNSUPPORTED_VERSION</code></td></tr>
+        <tr><td><code>type</code></td><td>string</td><td>12 种合法类型之一。未知 → <b>静默丢弃</b>（<code>B703</code>），不回 error</td></tr>
+        <tr><td><code>drone_id</code></td><td>string</td><td><code>^[a-z0-9][a-z0-9._-]{0,63}$</code>（例如 <code>sim-drone-01</code>、<code>px4-drone-01</code>）</td></tr>
+        <tr><td><code>session_id</code></td><td>uuid4</td><td>发送方本次进程会话 ID（小写 uuid4）；进程重启必须换新（<code>B107</code>）</td></tr>
+        <tr><td><code>sequence</code></td><td>int</td><td><code>1..2147483647</code> 递增回绕。只作诊断，接收方<b>禁止因跳号丢包</b>（<code>B108</code>）</td></tr>
+        <tr><td><code>timestamp_ms</code></td><td>int</td><td>发送方墙钟毫秒，允许不准；禁止用于新鲜度或超时判定（<code>B204</code>）</td></tr>
+        <tr><td><code>data</code></td><td>object</td><td>按 <code>type</code> 解析；H→A 请求/心跳必带 <code>target_session_id</code></td></tr>
       </tbody>
     </table>
   </div>
-<pre class="code"><span class="c">// 一条 state 报文（省略中间字段）</span>
+<pre class="code"><span class="c">// ROS 1 机载端发出的 v2.1 state 报文示例（带可选 flight_phase）</span>
 {
   <span class="k">"version"</span>: <span class="n">2</span>,
   <span class="k">"type"</span>: <span class="s">"state"</span>,
-  <span class="k">"drone_id"</span>: <span class="s">"sim-drone-01"</span>,
+  <span class="k">"drone_id"</span>: <span class="s">"px4-drone-01"</span>,
   <span class="k">"session_id"</span>: <span class="s">"0d6f8f0e-6a1f-4a3e-8f7e-2f6f0b9a1c33"</span>,
   <span class="k">"sequence"</span>: <span class="n">1287</span>,
   <span class="k">"timestamp_ms"</span>: <span class="n">1796129000123</span>,
-  <span class="k">"data"</span>: { <span class="k">"facts"</span>: { … }, <span class="k">"pose"</span>: { … } }
+  <span class="k">"data"</span>: { <span class="k">"facts"</span>: { <span class="k">"flight_phase"</span>: <span class="s">"airborne"</span>, … }, <span class="k">"pose"</span>: { … } }
 }</pre>
-  <div class="note">H→A 报文必须在 <code>data</code> 里带 <code>target_session_id</code>（agent 用它拒绝串台）；A→H 禁止携带。</div>
+  <div class="note">所有时限计算全部使用接收端本地单调时钟（<code>time.monotonic()</code>），绝不依赖两端墙钟 <code>timestamp_ms</code> 同步。</div>
 </section>
 
 <!-- 4 ---------------------------------------------------------------- -->
 <section id="s4">
   <h2 class="sec"><span class="n">04</span>12 种报文，6 个族</h2>
-  <p class="sub">方向感比数量重要：agent 主动报状态，Hub 主动给授权。</p>
+  <p class="sub">方向感是关键：agent 主动报窗口和状态，Hub 主动给心跳与授权。</p>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>族</th><th>报文</th><th>方向</th><th>频率 / 触发</th><th>一句话</th></tr></thead>
+      <thead><tr><th>族</th><th>报文</th><th>方向</th><th>频率 / 触发</th><th>一句话语义</th></tr></thead>
       <tbody>
-        <tr><td rowspan="2">会话</td><td><code>hello</code></td><td><span class="tag a2h">A→H</span></td><td>1 Hz 直到首个心跳</td><td>我是谁、我会什么</td></tr>
-        <tr><td><code>bye</code></td><td><span class="tag a2h">A→H</span></td><td>退出时一次</td><td>我要走了，立即判离线</td></tr>
-        <tr><td rowspan="3">授权</td><td><code>window</code></td><td><span class="tag a2h">A→H</span></td><td>100 ms</td><td>这个时间窗内我接受命令</td></tr>
-        <tr><td><code>heartbeat</code></td><td><span class="tag h2a">H→A</span></td><td>1 Hz</td><td>续租；回带最近窗口证回程通</td></tr>
-        <tr><td><code>authority</code></td><td><span class="tag h2a">H→A</span></td><td>变化时</td><td>授予 / 撤销控制权（grant / revoke）</td></tr>
-        <tr><td rowspan="3">命令</td><td><code>command</code></td><td><span class="tag h2a">H→A</span></td><td>按需</td><td>瞬时动作或任务</td></tr>
-        <tr><td><code>ack</code></td><td><span class="tag a2h">A→H</span></td><td>每条受理的请求</td><td>已受理，别重传</td></tr>
-        <tr><td><code>result</code></td><td><span class="tag a2h">A→H</span></td><td>每条请求一次</td><td>终态结论（含拒绝）</td></tr>
-        <tr><td>连续控制</td><td><code>velocity</code></td><td><span class="tag h2a">H→A</span></td><td>≤10 Hz</td><td>机体速度样本：无 id、无 ack、可丢</td></tr>
-        <tr><td>状态</td><td><code>state</code></td><td><span class="tag a2h">A→H</span></td><td>≤10 Hz</td><td>事实 / 位姿 / 电池 / GPS / Home / 任务</td></tr>
-        <tr><td>事件</td><td><code>event</code></td><td><span class="tag a2h">A→H</span></td><td>变化时</td><td>边：状态迁移与告警</td></tr>
-        <tr><td>错误</td><td><code>error</code></td><td><span class="tag both">双向</span></td><td>异常时</td><td>非命令类错误</td></tr>
+        <tr><td rowspan="2">会话</td><td><code>hello</code></td><td><span class="tag a2h">A→H</span></td><td>1 Hz 至收到首个心跳</td><td>我是谁、能力限值、可选 <code>timeout_ms</code>、上报组与时序参数</td></tr>
+        <tr><td><code>bye</code></td><td><span class="tag a2h">A→H</span></td><td>正常退出发一次</td><td>我要退出（<code>shutdown/restart/fatal/operator</code>），立即判离线</td></tr>
+        <tr><td rowspan="3">授权</td><td><code>window</code></td><td><span class="tag a2h">A→H</span></td><td>每 100 ms（可协商）</td><td>发出有时限的时间窗 ID（<code>valid_for_ms</code> 默认 300 ms）</td></tr>
+        <tr><td><code>heartbeat</code></td><td><span class="tag h2a">H→A</span></td><td>1 Hz</td><td>续租；回带最近收到的 <code>window_id</code> 证明回程通路正常</td></tr>
+        <tr><td><code>authority</code></td><td><span class="tag h2a">H→A</span></td><td>抢控 / 释放</td><td>授予（<code>grant</code>）或撤销（<code>revoke</code>）独占控制租约</td></tr>
+        <tr><td rowspan="3">命令</td><td><code>command</code></td><td><span class="tag h2a">H→A</span></td><td>按需（75 ms × 4 重传）</td><td>核心动作（<code>discrete</code> / <code>task</code>）或厂商 <code>x-*</code> 动作</td></tr>
+        <tr><td><code>ack</code></td><td><span class="tag a2h">A→H</span></td><td>受理即发</td><td>我收到了，Hub 停止重传（被拒时不发 ack）</td></tr>
+        <tr><td><code>result</code></td><td><span class="tag a2h">A→H</span></td><td>每请求必有一次</td><td>终态结论（<code>success/already_satisfied/rejected/failed/cancelled/unknown</code>）</td></tr>
+        <tr><td>连续控制</td><td><code>velocity</code></td><td><span class="tag h2a">H→A</span></td><td>≤ 10 Hz（通道开启时）</td><td>机体系 FRD 速度采样：无 <code>id</code>、无 <code>ack</code>、可丢不可插值</td></tr>
+        <tr><td>状态</td><td><code>state</code></td><td><span class="tag a2h">A→H</span></td><td>≤ 10 Hz</td><td><code>facts</code> / <code>pose</code>（必发）+ <code>battery</code> / <code>gps</code> / <code>home</code> / <code>task</code> / <code>link</code> / <code>x-*</code></td></tr>
+        <tr><td>事件</td><td><code>event</code></td><td><span class="tag a2h">A→H</span></td><td>状态跳变（同码 ≥1 s 合并）</td><td>边事件：状态迁移、降级与成对恢复（<code>x-*</code> 允许扩展）</td></tr>
+        <tr><td>错误</td><td><code>error</code></td><td><span class="tag both">双向</span></td><td>非命令异常（限频）</td><td><code>BAD_MESSAGE</code> / <code>OUT_OF_RANGE</code>（速度采样）/ <code>UNSUPPORTED_VERSION</code> 等</td></tr>
       </tbody>
     </table>
   </div>
@@ -270,10 +311,10 @@
 
 <!-- 5 ---------------------------------------------------------------- -->
 <section id="s5">
-  <h2 class="sec"><span class="n">05</span>一次完整会话</h2>
-  <p class="sub">从进程启动到"取得控制权 → 起飞 → 任务 → 释放"。</p>
+  <h2 class="sec"><span class="n">05</span>一次完整会话（v2.1 时序）</h2>
+  <p class="sub">从进程启动 → <code>hello</code> 协商 <code>timeout_ms</code> → 取得租约 → 起飞（观察 <code>flight_phase</code>）→ <code>goto</code> → 释放。</p>
   <figure>
-    <svg viewBox="0 0 920 610" role="img" aria-label="时序图：hello、window、heartbeat、authority、command、ack、result、state 的先后关系">
+    <svg viewBox="0 0 920 640" role="img" aria-label="时序图：v2.1 hello 含 timeout_ms、window、heartbeat、grant、takeoff、flight_phase 与 goto task">
       <defs>
         <marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/></marker>
@@ -281,107 +322,101 @@
           <path d="M0 0 L10 5 L0 10 z" fill="#00c853"/></marker>
       </defs>
       <g font-family="ui-monospace, monospace" font-size="12">
-        <!-- lifelines -->
-        <rect x="90" y="18" width="180" height="34" rx="8" fill="#16202b" stroke="#1d4b30"/>
-        <text x="180" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">vehicle agent</text>
-        <rect x="600" y="18" width="160" height="34" rx="8" fill="#16202b" stroke="#1e3a63"/>
-        <text x="680" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">Hub</text>
-        <line x1="180" y1="52" x2="180" y2="580" stroke="#22303f" stroke-dasharray="6 6"/>
-        <line x1="680" y1="52" x2="680" y2="580" stroke="#22303f" stroke-dasharray="6 6"/>
+        <rect x="80" y="18" width="200" height="34" rx="8" fill="#16202b" stroke="#1d4b30"/>
+        <text x="180" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">agent (sim_uav / ROS1)</text>
+        <rect x="600" y="18" width="180" height="34" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="690" y="40" text-anchor="middle" fill="#e8f1fb" font-size="13">Hub (drone_server)</text>
+        <line x1="180" y1="52" x2="180" y2="615" stroke="#22303f" stroke-dasharray="6 6"/>
+        <line x1="690" y1="52" x2="690" y2="615" stroke="#22303f" stroke-dasharray="6 6"/>
 
-        <!-- 1 hello -->
-        <text x="20" y="86" fill="#5d768f" font-size="10">t=0</text>
-        <line x1="180" y1="82" x2="676" y2="82" stroke="#00c853" stroke-width="1.8" marker-end="url(#sg)"/>
-        <text x="430" y="76" text-anchor="middle" fill="#00c853">hello（能力 + 时序参数）</text>
-        <!-- 2 heartbeat -->
-        <line x1="680" y1="112" x2="184" y2="112" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
-        <text x="430" y="106" text-anchor="middle" fill="#448aff">heartbeat（1 Hz，lease=null）</text>
-        <!-- 3 windows loop -->
-        <rect x="60" y="128" width="760" height="58" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
-        <text x="70" y="146" fill="#5d768f" font-size="10">每 100 ms 一个窗口，300 ms 有效</text>
-        <line x1="180" y1="164" x2="676" y2="164" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="158" text-anchor="middle" fill="#00c853">window(W1) → window(W2) → window(W3) …</text>
-        <!-- 4 grant -->
-        <line x1="680" y1="212" x2="184" y2="212" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
-        <text x="430" y="206" text-anchor="middle" fill="#448aff">authority(grant, lease=L)</text>
-        <line x1="180" y1="238" x2="676" y2="238" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="232" text-anchor="middle" fill="#00c853">result(success) + event(AUTHORITY_GRANTED)</text>
-        <!-- 5 command takeoff -->
-        <line x1="680" y1="272" x2="184" y2="272" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
-        <text x="430" y="266" text-anchor="middle" fill="#448aff">command(takeoff, id=c1, window=W3, lease=L)</text>
-        <line x1="180" y1="298" x2="676" y2="298" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="292" text-anchor="middle" fill="#00c853">ack(c1)</text>
-        <line x1="180" y1="324" x2="676" y2="324" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="318" text-anchor="middle" fill="#00c853">result(c1, success) ≤ 8 s</text>
-        <!-- 6 goto task -->
-        <line x1="680" y1="358" x2="184" y2="358" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
-        <text x="430" y="352" text-anchor="middle" fill="#448aff">command(goto, id=c2, kind=task)</text>
-        <line x1="180" y1="384" x2="676" y2="384" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="378" text-anchor="middle" fill="#00c853">ack(c2) —— 之后没有中间消息</text>
-        <rect x="60" y="396" width="760" height="56" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
-        <text x="70" y="414" fill="#5d768f" font-size="10">任务进度只走 state.task（≤2 s 一次）</text>
-        <line x1="180" y1="432" x2="676" y2="432" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="426" text-anchor="middle" fill="#00c853">state{ task: {phase: executing, percent: 62} }</text>
-        <line x1="180" y1="472" x2="676" y2="472" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="466" text-anchor="middle" fill="#00c853">result(c2, success) —— 终态只给一次</text>
-        <!-- 7 heartbeat renew -->
-        <line x1="680" y1="502" x2="184" y2="502" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
-        <text x="430" y="496" text-anchor="middle" fill="#448aff">heartbeat（lease=L，窗口可能已过期）</text>
-        <text x="430" y="516" text-anchor="middle" fill="#5d768f" font-size="10">↑ 窗口过期不影响续租（B207）</text>
-        <!-- 8 state stream -->
-        <line x1="180" y1="548" x2="676" y2="548" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
-        <text x="430" y="542" text-anchor="middle" fill="#00c853">state … 10 Hz，直到 bye 或静默 3 s</text>
+        <text x="16" y="86" fill="#5d768f" font-size="10">t=0</text>
+        <line x1="180" y1="82" x2="686" y2="82" stroke="#00c853" stroke-width="1.8" marker-end="url(#sg)"/>
+        <text x="435" y="75" text-anchor="middle" fill="#00c853">hello（takeoff.timeout_ms=30000, goto.relative_altitude_m=[0.5,30]）</text>
+
+        <line x1="690" y1="114" x2="184" y2="114" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="435" y="107" text-anchor="middle" fill="#448aff">heartbeat（1 Hz，lease_id=null）</text>
+
+        <rect x="58" y="130" width="770" height="56" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
+        <text x="70" y="147" fill="#5d768f" font-size="10">每 100 ms 一个窗口，300 ms 有效（期间允许并发多条指令复用）</text>
+        <line x1="180" y1="166" x2="686" y2="166" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="160" text-anchor="middle" fill="#00c853">window(W1) → window(W2) → window(W3) …</text>
+
+        <line x1="690" y1="212" x2="184" y2="212" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="435" y="206" text-anchor="middle" fill="#448aff">authority(grant, lease=L, ttl=3000 ms)</text>
+        <line x1="180" y1="238" x2="686" y2="238" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="232" text-anchor="middle" fill="#00c853">result(success) + event(AUTHORITY_GRANTED)</text>
+
+        <line x1="690" y1="274" x2="184" y2="274" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="435" y="268" text-anchor="middle" fill="#448aff">command(takeoff, alt=2.5, id=c1, window=W3, lease=L)</text>
+        <line x1="180" y1="300" x2="686" y2="300" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="294" text-anchor="middle" fill="#00c853">ack(c1)  →  state{facts.flight_phase: "taking_off" → "airborne"}</text>
+        <line x1="180" y1="328" x2="686" y2="328" stroke="#ffc675" stroke-width="1.8" marker-end="url(#sg)"/>
+        <text x="435" y="322" text-anchor="middle" fill="#ffc675">result(c1, success) ≤ 30 s（按 hello.capabilities.takeoff.timeout_ms 计，B418）</text>
+
+        <line x1="690" y1="366" x2="184" y2="366" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="435" y="360" text-anchor="middle" fill="#448aff">command(goto, enu=[12,4,2.5], id=c2, kind=task)</text>
+        <line x1="180" y1="392" x2="686" y2="392" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="386" text-anchor="middle" fill="#00c853">ack(c2) —— Hub 先于发出前检查 goto.relative_altitude_m</text>
+        <rect x="58" y="406" width="770" height="58" rx="8" fill="none" stroke="#22303f" stroke-dasharray="4 4"/>
+        <text x="70" y="424" fill="#5d768f" font-size="10">任务期间仅更新 state.task（≤ 2 s），B419 规定此槽位专用于独占运动任务</text>
+        <line x1="180" y1="444" x2="686" y2="444" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="438" text-anchor="middle" fill="#00c853">state{ task: {id: c2, action: "goto", phase: "executing", percent: 62} }</text>
+        <line x1="180" y1="486" x2="686" y2="486" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="480" text-anchor="middle" fill="#00c853">result(c2, success) + event(TASK_ARRIVED)</text>
+
+        <line x1="690" y1="522" x2="184" y2="522" stroke="#448aff" stroke-width="1.8" marker-end="url(#sa)"/>
+        <text x="435" y="516" text-anchor="middle" fill="#448aff">heartbeat（lease=L，即使 window_id 已过期仍有效续租 · B207）</text>
+
+        <line x1="180" y1="566" x2="686" y2="566" stroke="#00c853" stroke-width="1.6" marker-end="url(#sg)"/>
+        <text x="435" y="560" text-anchor="middle" fill="#00c853">state … ≤10 Hz，直到 bye 或静默 3 s 判离线</text>
       </g>
     </svg>
-    <figcaption>绿色 = agent 发起，蓝色 = Hub 发起。注意 <code>ack</code> 之后再没有中间报文：任务进度全在 <code>state</code> 里。</figcaption>
+    <figcaption>注意两点：1）Hub 按 <code>capabilities.&lt;action&gt;.timeout_ms</code> 等离散结果，未声明则默认 8 s；2）实飞场景下 <code>flight_phase</code> 让过渡态不再闪烁。</figcaption>
   </figure>
 </section>
 
 <!-- 6 ---------------------------------------------------------------- -->
 <section id="s6">
   <h2 class="sec"><span class="n">06</span>窗口：时间盒，不是一次性令牌</h2>
-  <p class="sub">agent 每 100 ms 发一个窗口，每个窗口有效 300 ms。有效期内<b>任何一条</b>命令都可以引用它。</p>
+  <p class="sub">agent 每 100 ms 签发一个窗口，每个窗口存活 300 ms。只要还在有效期内，同一窗口可以被任意多条指令复用。</p>
   <figure>
-    <svg viewBox="0 0 920 300" role="img" aria-label="时间轴：三个重叠的窗口有效期，以及两条命令分别落在有效与过期的窗口上">
+    <svg viewBox="0 0 920 300" role="img" aria-label="时间轴：重叠窗口有效期与过期拒绝">
       <g font-family="ui-monospace, monospace" font-size="11">
-        <!-- axis -->
         <line x1="80" y1="250" x2="880" y2="250" stroke="#22303f"/>
         <g fill="#5d768f">
           <text x="80" y="270">0</text><text x="280" y="270">100</text><text x="480" y="270">200</text>
           <text x="680" y="270">300</text><text x="880" y="270" text-anchor="end">400 ms</text>
         </g>
-        <!-- window bars: 100ms per 200px -->
         <rect x="80" y="60" width="600" height="26" rx="6" fill="#1d4b30" stroke="#00c853"/>
         <text x="90" y="78" fill="#9ee6a8">W1 有效 300 ms（0–300）</text>
         <rect x="280" y="96" width="600" height="26" rx="6" fill="#1e3a63" stroke="#448aff"/>
         <text x="290" y="114" fill="#a8c7f0">W2 有效 300 ms（100–400）</text>
         <rect x="480" y="132" width="360" height="26" rx="6" fill="#1e3a63" stroke="#448aff" opacity=".75"/>
         <text x="490" y="150" fill="#a8c7f0">W3（图示截断）</text>
-        <!-- command markers -->
         <g stroke-width="2">
           <line x1="360" y1="60" x2="360" y2="176" stroke="#ffc675"/>
           <line x1="780" y1="60" x2="780" y2="176" stroke="#ff6b6b"/>
         </g>
         <circle cx="360" cy="186" r="5" fill="#ffc675"/>
         <text x="360" y="210" fill="#ffc675" text-anchor="middle">t=140 ms 引用 W2 ✔</text>
-        <text x="360" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 也还没过期，两个都算数</text>
+        <text x="360" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 也未过期，两个都算数（B202）</text>
         <circle cx="780" cy="186" r="5" fill="#ff6b6b"/>
         <text x="780" y="210" fill="#ff6b6b" text-anchor="middle">t=350 ms 引用 W1 ✘</text>
-        <text x="780" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 已过期（&gt;300 ms）→ WINDOW_EXPIRED</text>
+        <text x="780" y="226" fill="#5d768f" font-size="10" text-anchor="middle">W1 已过期（&gt;300 ms）→ WINDOW_EXPIRED（B203）</text>
       </g>
     </svg>
-    <figcaption>抗重放靠"时间盒很短"，不靠序列号单调。Hub 落后 150 ms 是合法的，只要它引用的是还没过期的窗口。</figcaption>
+    <figcaption>如果高延迟链路经常触发 <code>WINDOW_EXPIRED</code>，agent 可在 <code>hello.timing</code> 中放宽 <code>window_ms</code>（最高 1000 ms，需满足 <code>window_period_ms &lt; window_ms</code>）。</figcaption>
   </figure>
   <div class="cards">
-    <div class="card ok"><h4>可以复用</h4><p>一个窗口在 300 ms 内可被多条报文引用：连续 <code>velocity</code>、并发 <code>command</code>、<code>authority</code>。</p></div>
-    <div class="card warn"><h4>过期不执行</h4><p>请求回 <code>WINDOW_EXPIRED</code> 且<b>不产生任何状态变化</b>；<code>velocity</code> 没有 result，直接丢弃。</p></div>
+    <div class="card ok"><h4>期满前任意复用</h4><p>同窗口内可连发 10 Hz <code>velocity</code> 采样 + 并发 <code>command</code>；幂等去重由 <code>session_id + id</code> 承担。</p></div>
+    <div class="card warn"><h4>过期零副作用</h4><p>请求返回 <code>WINDOW_EXPIRED</code>，不执行、不改状态机；<code>velocity</code> 采样则静默丢弃不回错。</p></div>
   </div>
 </section>
 
 <!-- 7 ---------------------------------------------------------------- -->
 <section id="s7">
   <h2 class="sec"><span class="n">07</span>租约：谁在飞</h2>
-  <p class="sub">Hub 是唯一裁判。grant 立即取代旧租约，不排队、不仲裁。</p>
+  <p class="sub">Hub 是唯一仲裁者。<code>grant</code> 立即取代旧租约；3 s 失联必须在 100 ms 内停速并原地悬停。</p>
   <figure>
     <svg viewBox="0 0 920 300" role="img" aria-label="租约状态机：无租约、已授予、持有中、到期或撤销">
       <defs>
@@ -391,7 +426,7 @@
       <g font-family="ui-monospace, monospace" font-size="11">
         <rect x="40" y="60" width="170" height="64" rx="10" fill="#16202b" stroke="#22303f"/>
         <text x="125" y="88" text-anchor="middle" fill="#e8f1fb" font-size="12">无租约</text>
-        <text x="125" y="108" text-anchor="middle" fill="#5d768f" font-size="10">命令都会被拒</text>
+        <text x="125" y="108" text-anchor="middle" fill="#5d768f" font-size="10">新命令回 LEASE_NOT_HELD</text>
 
         <rect x="320" y="60" width="180" height="64" rx="10" fill="#1a2431" stroke="#1e3a63"/>
         <text x="410" y="88" text-anchor="middle" fill="#e8f1fb" font-size="12">已授予</text>
@@ -403,7 +438,7 @@
 
         <rect x="610" y="196" width="270" height="78" rx="10" fill="#1d1710" stroke="#6b4a2a"/>
         <text x="745" y="222" text-anchor="middle" fill="#ffc675" font-size="12">到期 / 被撤销</text>
-        <text x="745" y="242" text-anchor="middle" fill="#5d768f" font-size="10">100 ms 内归零 → 悬停</text>
+        <text x="745" y="242" text-anchor="middle" fill="#5d768f" font-size="10">100 ms 内速度归零 → 悬停</text>
         <text x="745" y="258" text-anchor="middle" fill="#5d768f" font-size="10">→ AUTHORITY_LOST</text>
 
         <line x1="210" y1="92" x2="316" y2="92" stroke="#448aff" stroke-width="1.8" marker-end="url(#la)"/>
@@ -417,19 +452,19 @@
 
         <path d="M610 235 C 470 235, 300 210, 214 132" fill="none" stroke="#5d768f"
               stroke-width="1.4" stroke-dasharray="5 5" marker-end="url(#la)"/>
-        <text x="420" y="288" text-anchor="middle" fill="#5d768f" font-size="10">重新 grant：新 lease_id，旧的一律失效</text>
+        <text x="420" y="288" text-anchor="middle" fill="#5d768f" font-size="10">重新 grant：生成新 lease_id，旧租约永久作废</text>
       </g>
     </svg>
-    <figcaption>租约只有续期一条路：带当前 <code>lease_id</code> 的心跳。窗口过期、迟到的心跳都<b>不能</b>复活它。</figcaption>
+    <figcaption>断链失租的默认避险行为是<b>速度归零 + 原地悬停</b>，禁止自动降落或自动返航（避免低电量或室内盲降风险，见 <code>B303</code>）。</figcaption>
   </figure>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>情形</th><th>agent 必须做什么</th><th>依据</th></tr></thead>
+      <thead><tr><th>情形</th><th>agent 必须做什么</th><th>规则</th></tr></thead>
       <tbody>
-        <tr><td>3 s 没有心跳</td><td>100 ms 内归零 → 保持悬停（<b>不自动降落/返航</b>）→ <code>AUTHORITY_LOST</code> → <code>control.active=false</code></td><td class="rule">B303</td></tr>
-        <tr><td>收到 revoke</td><td>同上，立即执行，不等超时</td><td class="rule">B305</td></tr>
-        <tr><td>命令带旧 lease_id</td><td><code>LEASE_INVALID</code></td><td class="rule">B304</td></tr>
-        <tr><td>Hub 重启</td><td>必须重新 grant，旧 lease_id 永久失效</td><td class="rule">B306</td></tr>
+        <tr><td>3 s 无心跳</td><td>100 ms 内归零速度（含关闭 offboard）→ 原地悬停 → 发 <code>AUTHORITY_LOST</code> → <code>control.active=false</code></td><td class="rule">B303</td></tr>
+        <tr><td>收到 <code>revoke</code></td><td>立即执行上述步骤（如有进行中的任务同时以 <code>TASK_PREEMPTED</code> 取消）</td><td class="rule">B305</td></tr>
+        <tr><td>携带旧 <code>lease_id</code></td><td>拒绝并返回 <code>LEASE_INVALID</code></td><td class="rule">B304</td></tr>
+        <tr><td>Hub 或 agent 重启</td><td>旧租约与去重缓存全部作废，必须重新 <code>hello</code> + <code>grant</code></td><td class="rule">B103 / B306</td></tr>
       </tbody>
     </table>
   </div>
@@ -437,10 +472,10 @@
 
 <!-- 8 ---------------------------------------------------------------- -->
 <section id="s8">
-  <h2 class="sec"><span class="n">08</span>命令与任务</h2>
-  <p class="sub">同一个 <code>id</code> 空间，两种生命周期。拒绝不发 ack，直接给结论。</p>
+  <h2 class="sec"><span class="n">08</span>命令与任务（v2.1：支持按能力声明超时）</h2>
+  <p class="sub">拒绝不发 ack，直接返回结论。离散动作按能力声明的 <code>timeout_ms</code> 等结果；任务靠 <code>state.task</code> 汇报进度。</p>
   <figure>
-    <svg viewBox="0 0 920 330" role="img" aria-label="命令生命周期：校验窗口与租约，拒绝直接 result，受理走 ack，离散命令 8 秒内给结果，任务靠 state.task 报进度">
+    <svg viewBox="0 0 920 340" role="img" aria-label="命令生命周期图">
       <defs>
         <marker id="ca" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#448aff"/></marker>
@@ -454,345 +489,596 @@
         <text x="80" y="143" text-anchor="middle" fill="#e8f1fb" font-size="12">command</text>
         <text x="80" y="161" text-anchor="middle" fill="#5d768f" font-size="10">id / action / params</text>
 
-        <rect x="200" y="120" width="180" height="54" rx="8" fill="#16202b" stroke="#22303f"/>
-        <text x="290" y="141" text-anchor="middle" fill="#e8f1fb">判据</text>
-        <text x="290" y="158" text-anchor="middle" fill="#5d768f" font-size="9">去重 · 窗口 · 租约 · 能力 · 前置</text>
+        <rect x="200" y="120" width="190" height="54" rx="8" fill="#16202b" stroke="#22303f"/>
+        <text x="295" y="141" text-anchor="middle" fill="#e8f1fb">判据门禁</text>
+        <text x="295" y="158" text-anchor="middle" fill="#5d768f" font-size="9">去重 · 窗口 · 租约 · 能力 · 包络</text>
 
-        <rect x="440" y="30" width="190" height="52" rx="8" fill="#1d1710" stroke="#6b4a2a"/>
-        <text x="535" y="52" text-anchor="middle" fill="#ffc675">result(rejected)</text>
-        <text x="535" y="70" text-anchor="middle" fill="#5d768f" font-size="9">不发 ack，立即给结论</text>
+        <rect x="445" y="28" width="205" height="54" rx="8" fill="#1d1710" stroke="#6b4a2a"/>
+        <text x="547" y="51" text-anchor="middle" fill="#ffc675">result(rejected)</text>
+        <text x="547" y="69" text-anchor="middle" fill="#5d768f" font-size="9">不发 ack（如 OUT_OF_RANGE / UNSUPPORTED_ACTION）</text>
 
-        <rect x="440" y="120" width="150" height="54" rx="8" fill="#0f1c15" stroke="#1d4b30"/>
-        <text x="515" y="143" text-anchor="middle" fill="#9ee6a8">ack</text>
-        <text x="515" y="161" text-anchor="middle" fill="#5d768f" font-size="9">受理，停重传</text>
+        <rect x="445" y="120" width="145" height="54" rx="8" fill="#0f1c15" stroke="#1d4b30"/>
+        <text x="517" y="143" text-anchor="middle" fill="#9ee6a8">ack</text>
+        <text x="517" y="161" text-anchor="middle" fill="#5d768f" font-size="9">已受理，停重传</text>
 
-        <rect x="660" y="76" width="230" height="56" rx="8" fill="#16202b" stroke="#1e3a63"/>
-        <text x="775" y="98" text-anchor="middle" fill="#a8c7f0">discrete</text>
-        <text x="775" y="116" text-anchor="middle" fill="#5d768f" font-size="9">8 s 内必须 result（成功/失败/取消/未知）</text>
+        <rect x="645" y="74" width="250" height="60" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="770" y="96" text-anchor="middle" fill="#a8c7f0">discrete（含 x-* 离散）</text>
+        <text x="770" y="114" text-anchor="middle" fill="#ffc675" font-size="9">timeout_ms 内必给 result（默认 8 s · B418）</text>
 
-        <rect x="660" y="164" width="230" height="70" rx="8" fill="#16202b" stroke="#1e3a63"/>
-        <text x="775" y="186" text-anchor="middle" fill="#a8c7f0">task（仅 goto）</text>
-        <text x="775" y="204" text-anchor="middle" fill="#5d768f" font-size="9">state.task 每 ≤2 s 更新</text>
-        <text x="775" y="220" text-anchor="middle" fill="#5d768f" font-size="9">终态给一次 result</text>
+        <rect x="645" y="162" width="250" height="72" rx="8" fill="#16202b" stroke="#1e3a63"/>
+        <text x="770" y="184" text-anchor="middle" fill="#a8c7f0">task（goto 或 x-* 运动任务）</text>
+        <text x="770" y="202" text-anchor="middle" fill="#5d768f" font-size="9">state.task 每 ≤ 2 s 刷新进度</text>
+        <text x="770" y="218" text-anchor="middle" fill="#5d768f" font-size="9">终态返回一次 result（B419 独占运动槽位）</text>
 
         <line x1="140" y1="147" x2="196" y2="147" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
-        <path d="M380 147 L410 147 L410 56 L436 56" fill="none" stroke="#ff6b6b" stroke-width="1.8" marker-end="url(#cr)"/>
-        <path d="M380 147 L436 147" fill="none" stroke="#00c853" stroke-width="1.8" marker-end="url(#cg)"/>
-        <path d="M590 147 L620 147 L620 104 L656 104" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
-        <path d="M590 147 L620 147 L620 199 L656 199" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
-        <text x="330" y="112" fill="#ff6b6b" font-size="9">不通过</text>
-        <text x="398" y="140" fill="#00c853" font-size="9">通过</text>
+        <path d="M390 147 L418 147 L418 55 L441 55" fill="none" stroke="#ff6b6b" stroke-width="1.8" marker-end="url(#cr)"/>
+        <path d="M390 147 L441 147" fill="none" stroke="#00c853" stroke-width="1.8" marker-end="url(#cg)"/>
+        <path d="M590 147 L618 147 L618 104 L641 104" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
+        <path d="M590 147 L618 147 L618 198 L641 198" fill="none" stroke="#448aff" stroke-width="1.8" marker-end="url(#ca)"/>
+        <text x="335" y="112" fill="#ff6b6b" font-size="9">不通过</text>
+        <text x="405" y="140" fill="#00c853" font-size="9">通过</text>
 
-        <text x="24" y="232" fill="#5d768f" font-size="10">kind 与 action 强绑：goto=task，其余=discrete。写错在 schema 层就死。</text>
-        <text x="24" y="252" fill="#5d768f" font-size="10">result.status ∈ {success, already_satisfied, rejected, failed, cancelled, unknown}</text>
-        <text x="24" y="272" fill="#5d768f" font-size="10">unknown ⇒ 不自动重试；要重来用新 id。</text>
-        <text x="24" y="296" fill="#ffc675" font-size="10">禁止沉默：判不出来也必须回 result{unknown}（B406）。</text>
+        <text x="24" y="252" fill="#5d768f" font-size="10">7 个核心动作的 kind 由 schema 强绑；x-* 扩展动作允许声明为 discrete 或 task。</text>
+        <text x="24" y="272" fill="#5d768f" font-size="10">result.status ∈ {success, already_satisfied, rejected, failed, cancelled, unknown}</text>
+        <text x="24" y="292" fill="#5d768f" font-size="10">unknown ⇒ Hub 禁止自动换序列号重发，必须由操作者决定后续动作。</text>
+        <text x="24" y="314" fill="#ffc675" font-size="10">禁止沉默：超时仍不能判定成败时也必须回 result{unknown, RESULT_UNKNOWN}（B406 / B418）。</text>
       </g>
     </svg>
-    <figcaption>Hub 侧：重传 75 ms × 4 次直到收到 ack/result；discrete 超过 8 s 记 <code>RESULT_UNKNOWN</code>，不自动换 id 重发。</figcaption>
+    <figcaption>Hub 重传策略（<code>B404</code>）：未收到 <code>ack/result</code> 前每 75 ms 重传，最多 4 次；离散命令超过能力声明的 <code>timeout_ms</code>（默认 8 s）记 <code>RESULT_UNKNOWN</code>。</figcaption>
   </figure>
-  <h3>7 个动作</h3>
+  <h3>7 个核心动作</h3>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>action</th><th>kind</th><th>params</th><th>前置条件</th></tr></thead>
+      <thead><tr><th>action</th><th>kind</th><th>params</th><th>前置条件与 v2.1 保护</th></tr></thead>
       <tbody>
-        <tr><td><code>arm</code></td><td>discrete</td><td><code>{}</code></td><td>已连接、未解锁、在地面、可解锁</td></tr>
-        <tr><td><code>disarm</code></td><td>discrete</td><td><code>{}</code></td><td>已落地</td></tr>
-        <tr><td><code>takeoff</code></td><td>discrete</td><td><code>relative_altitude_m</code></td><td>已解锁、在地面、高度在能力范围</td></tr>
-        <tr><td><code>land</code></td><td>discrete</td><td><code>{}</code></td><td>在空中</td></tr>
-        <tr><td><code>velocity</code></td><td>discrete</td><td><code>{op: start|stop}</code></td><td><code>start</code>：在空中、非 failsafe、稳定 500 ms</td></tr>
-        <tr><td><code>goto</code></td><td><b>task</b></td><td><code>position</code>（wgs84|enu）、<code>speed_m_s</code></td><td>在空中、有可用定位</td></tr>
-        <tr><td><code>abort</code></td><td>discrete</td><td><code>{}</code></td><td>无（无事可中止时回 <code>already_satisfied</code>）</td></tr>
+        <tr><td><code>arm</code></td><td>discrete</td><td><code>{}</code></td><td>已连接、在地面、预检通过（<code>armable=true</code>）；任务运行中回 <code>BUSY</code></td></tr>
+        <tr><td><code>disarm</code></td><td>discrete</td><td><code>{}</code></td><td>已落地（<code>not in_air</code>）；任务运行中回 <code>BUSY</code></td></tr>
+        <tr><td><code>takeoff</code></td><td>discrete</td><td><code>relative_altitude_m</code></td><td>已解锁、在地面、高度在能力范围；<code>flight_phase=="landing"</code> 时回 <code>LANDING_IN_PROGRESS</code></td></tr>
+        <tr><td><code>land</code></td><td>discrete</td><td><code>{}</code></td><td>在空中（<code>in_air=true</code>）；若仍在降落过渡期等待触地完成</td></tr>
+        <tr><td><code>velocity</code></td><td>discrete</td><td><code>{op: start|stop}</code></td><td><code>start</code>：在空中、无 failsafe、竖直速度在 <code>±0.35 m/s</code> 内稳态保持 500 ms</td></tr>
+        <tr><td><code>goto</code></td><td><b>task</b></td><td><code>position</code>（wgs84|enu）、<code>speed_m_s</code></td><td>在空中、有可用定位；<b>v2.1</b> 检查距离与 <code>relative_altitude_m</code> 双重包络</td></tr>
+        <tr><td><code>abort</code></td><td>discrete</td><td><code>{}</code></td><td>幂等急停：取消任务、关闭速度通道并悬停；空闲时回 <code>already_satisfied</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p class="sub" style="margin-top:12px"><b>v2.1：</b>上表 6 个离散动作都可以在 <code>capabilities.&lt;action&gt;.timeout_ms</code> 声明自己的结果时限（1000–120000 ms，缺省 8000）。真机 <code>takeoff</code> / <code>land</code> 建议声明 <code>30000</code>，Hub 必须按声明值等待，不得硬编码 8 s。</p>
 </section>
 
 <!-- 9 ---------------------------------------------------------------- -->
 <section id="s9">
-  <h2 class="sec"><span class="n">09</span>抢占</h2>
-  <p class="sub">拿租约的人就是飞行员，紧急时不该被迫先点"中止"。</p>
+  <h2 class="sec"><span class="n">09</span>抢占与互斥</h2>
+  <p class="sub">飞控同一时刻只能执行一个占用型运动目标，但不能让紧急操作（降落 / 中止）被“忙”卡死。</p>
   <div class="cards">
-    <div class="card ok"><h4>运动类命令会抢占</h4><p><code>takeoff</code> / <code>land</code> / <code>velocity(start)</code> / <code>goto</code> / <code>abort</code> 到达时，旧任务先以 <code>cancelled / TASK_PREEMPTED</code> 收尾，再执行新命令。</p></div>
-    <div class="card warn"><h4>arm / disarm 不抢占</h4><p>有任务在跑时直接回 <code>BUSY</code>。在任务中途改解锁状态只会制造状态机混乱。</p></div>
-    <div class="card"><h4>通道互斥</h4><p><code>takeoff</code>/<code>land</code>/<code>goto</code> 开始时自动关闭速度通道；<code>velocity(start)</code> 自动取消当前任务。</p></div>
+    <div class="card ok"><h4>运动命令自动抢占</h4><p><code>takeoff</code> / <code>land</code> / <code>velocity(start)</code> / <code>goto</code> / <code>abort</code> 到达时，先以 <code>cancelled / TASK_PREEMPTED</code> 结束旧任务，再立刻执行新命令（<code>B409</code>）。</p></div>
+    <div class="card warn"><h4>arm / disarm 不抢占</h4><p>任务或离散动作进行时收到 <code>arm</code>/<code>disarm</code> 直接返回 <code>BUSY</code>，避免空中错误切换上锁状态（<code>B410</code>）。</p></div>
+    <div class="card"><h4>速度通道互斥</h4><p><code>takeoff</code> / <code>land</code> / <code>goto</code> 开始时自动关闭速度通道（<code>control.active=false</code>）；<code>velocity(start)</code> 自动取消运行中的任务。</p></div>
   </div>
 </section>
 
 <!-- 10 --------------------------------------------------------------- -->
 <section id="s10">
-  <h2 class="sec"><span class="n">10</span>状态：一条报文，六组</h2>
-  <p class="sub">省略某组 = 该组不可用。客户端禁止沿用旧值。</p>
+  <h2 class="sec"><span class="n">10</span>状态：六组（+ <code>flight_phase</code> 互动模拟器）</h2>
+  <p class="sub">省略某组即代表该组当前不可用或已超过新鲜度上限；客户端<b>禁止</b>保留旧组渲染。</p>
   <div class="cards">
-    <div class="card"><h4>facts　<span class="tag">必发</span></h4><p><code>connected</code> <code>armed</code> <code>in_air</code> <code>landed</code> <code>armable</code> <code>failsafe</code> <code>mode</code> <code>relative_altitude_m</code> <code>flight_phase</code><span class="tag">v2.1</span> <code>control{active,ready}</code></p></div>
-    <div class="card"><h4>pose　<span class="tag">必发</span></h4><p><code>heading_deg</code> <code>position_enu_m</code> <code>velocity_enu_m_s</code> <code>roll_deg</code> <code>pitch_deg</code>（后两个可为 null）</p></div>
-    <div class="card"><h4>battery</h4><p><code>remaining_percent</code> <code>voltage_v</code> <code>current_a</code> <code>temperature_c</code>；至少一项是真值</p></div>
+    <div class="card"><h4>facts　<span class="tag">必发</span></h4><p><code>connected</code> <code>armed</code> <code>in_air</code> <code>landed</code> <code>flight_phase</code><span class="tag v21">v2.1</span> <code>armable</code> <code>failsafe</code> <code>mode</code> <code>relative_altitude_m</code> <code>control{active,ready}</code></p></div>
+    <div class="card"><h4>pose　<span class="tag">必发</span></h4><p><code>heading_deg</code> <code>position_enu_m</code> <code>velocity_enu_m_s</code> <code>roll_deg</code> <code>pitch_deg</code></p></div>
+    <div class="card"><h4>battery</h4><p><code>remaining_percent</code> <code>voltage_v</code> <code>current_a</code> <code>temperature_c</code>（至少一项有效数值）</p></div>
     <div class="card"><h4>gps</h4><p><code>latitude_deg</code> <code>longitude_deg</code> <code>absolute_altitude_m</code> <code>fix_type</code> <code>satellites</code> <code>hdop</code></p></div>
-    <div class="card"><h4>home</h4><p>静态参考点：<code>age_ms</code> 必须为 <code>null</code>，值取起飞点</p></div>
-    <div class="card"><h4>task</h4><p>任务运行时出现：<code>id</code> <code>action</code> <code>phase</code> <code>percent</code> <code>started_at_ms</code></p></div>
+    <div class="card"><h4>home</h4><p>起飞参考点：<code>age_ms</code> 必须为 <code>null</code>（静态参考）</p></div>
+    <div class="card"><h4>task (+ <code>x-*</code>)</h4><p>独占运动任务（<code>B419</code>）：<code>id</code> <code>action</code> <code>phase</code> <code>percent</code> <code>started_at_ms</code>；载荷走自定义 <code>x-*</code> 组</p></div>
   </div>
+
+  <!-- Interactive flight_phase simulator -->
+  <div class="sim-box">
+    <div class="sim-head">
+      <h4>互动演示：点击切换 <code>state.facts.flight_phase</code>，查看四态语义约束与动作许可</h4>
+      <div class="btn-row" id="phase-buttons">
+        <button type="button" class="pill-btn active" data-phase="ground">ground</button>
+        <button type="button" class="pill-btn" data-phase="taking_off">taking_off</button>
+        <button type="button" class="pill-btn" data-phase="airborne">airborne</button>
+        <button type="button" class="pill-btn" data-phase="landing">landing</button>
+        <button type="button" class="pill-btn" data-phase="disconnected">disconnected</button>
+      </div>
+    </div>
+    <div class="sim-grid">
+      <pre class="code" id="phase-json" style="margin:0"></pre>
+      <div class="card" id="phase-desc" style="margin:0"></div>
+    </div>
+  </div>
+
+  <h3><code>sim_uav</code> 与 <code>ROS 1 PX4 (drone_ws)</code> 四态映射表</h3>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>组</th><th>age 上限</th><th>超时后接收方</th></tr></thead>
+      <thead><tr><th><code>flight_phase</code></th><th><code>sim_uav</code> 物理状态来源</th><th><code>drone_ws</code>（MAVSDK <code>LandedState</code>）</th><th>语义硬约束（<code>validate.py</code>）</th></tr></thead>
       <tbody>
-        <tr><td><code>facts</code> <code>pose</code> <code>gps</code></td><td>1000 ms</td><td>该组不可用；facts/pose 不可用 ⇒ 禁止新命令</td></tr>
-        <tr><td><code>battery</code></td><td>5000 ms</td><td>灰化</td></tr>
-        <tr><td><code>task</code></td><td>2000 ms</td><td>标"进度未知"，<b>不中止任务</b></td></tr>
-        <tr><td><code>home</code></td><td>不过期</td><td>—</td></tr>
-        <tr><td><code>link</code>（可选）</td><td>5000 ms</td><td>灰化；参考实现只在弱网注入时上报</td></tr>
+        <tr><td><code>"ground"</code></td><td><code>mode</code> 为地面/待机且 <code>not in_air</code></td><td><code>LandedState.ON_GROUND</code></td><td><code>in_air</code> 禁止为 <code>true</code></td></tr>
+        <tr><td><code>"taking_off"</code></td><td><code>physics.mode == "AUTO_TAKEOFF"</code></td><td><code>LandedState.TAKING_OFF</code>（或 <code>TAKEOFF</code> 模式回退）</td><td>允许 <code>in_air/landed</code> 过渡变化</td></tr>
+        <tr><td><code>"airborne"</code></td><td><code>physics.in_air == True</code></td><td><code>LandedState.IN_AIR</code></td><td><code>landed</code> 禁止为 <code>true</code></td></tr>
+        <tr><td><code>"landing"</code></td><td><code>physics.mode == "AUTO_LAND"</code></td><td><code>LandedState.LANDING</code>（<code>land</code> 完成门禁需等离开此态）</td><td>触发 <code>takeoff</code> 拒收 <code>LANDING_IN_PROGRESS</code></td></tr>
+        <tr><td><code>null</code></td><td><code>connected == False</code></td><td><code>connected == False</code> 或 <code>facts</code> 超时</td><td><code>B504</code>：断连时上述事实字段必须全 <code>null</code></td></tr>
       </tbody>
     </table>
   </div>
-<pre class="code"><span class="c">// pose 只保留真正重要的四个字段</span>
-<span class="k">"pose"</span>: {
-  <span class="k">"age_ms"</span>: <span class="n">0</span>,
-  <span class="k">"heading_deg"</span>: <span class="n">137.5</span>,                    <span class="c">// 0=正北，顺时针，[0,360)</span>
-  <span class="k">"position_enu_m"</span>: { <span class="k">"east"</span>: <span class="n">0.4</span>, <span class="k">"north"</span>: <span class="n">0.9</span>, <span class="k">"up"</span>: <span class="n">2.04</span> },
-  <span class="k">"velocity_enu_m_s"</span>: { <span class="k">"east"</span>: <span class="n">0.0</span>, <span class="k">"north"</span>: <span class="n">1.0</span>, <span class="k">"up"</span>: <span class="n">0.0</span> }
-}</pre>
-  <div class="note">室内无定位时 <code>position_enu_m</code> 与 <code>velocity_enu_m_s</code> 可以是 <code>null</code>（键必须在），<code>heading_deg</code> 也必须在（值可为 <code>null</code>）——接收方不得因此判非法。</div>
-  <div class="note"><b>v2.1 可选字段 <code>facts.flight_phase</code></b>：<code>ground</code> / <code>taking_off</code> / <code>airborne</code> / <code>landing</code> / <code>null</code>。真实飞控的四态着陆检测直接映射过来，<b>推荐优先使用</b>；<code>in_air</code>/<code>landed</code> 保留兼容，缺失时回退。</div>
+
+  <div class="tbl-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>状态组</th><th><code>age_ms</code> 上限</th><th>超限后 agent 与 Hub 的处理</th></tr></thead>
+      <tbody>
+        <tr><td><code>facts</code> / <code>pose</code> / <code>gps</code></td><td>1000 ms</td><td>A 必须省略超限组；<code>facts</code> 或 <code>pose</code> 过期 ⇒ H 拒绝控制（<code>B502</code>）</td></tr>
+        <tr><td><code>battery</code> / <code>link</code></td><td>5000 ms</td><td>组缺失后前端灰化“不可用”，禁止渲染陈旧电量</td></tr>
+        <tr><td><code>task</code></td><td>2000 ms</td><td>H 标 <code>task_stale = true</code>（“进度未知”），但不中止任务（<code>B414</code>）</td></tr>
+        <tr><td><code>home</code></td><td>不过期</td><td>静态参考点，<code>age_ms</code> 必须为 <code>null</code></td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <!-- 11 --------------------------------------------------------------- -->
 <section id="s11">
   <h2 class="sec"><span class="n">11</span>事件：边，不是流</h2>
-  <p class="sub">只发一次、不重传、可丢。硬规则：<b>任何事件都不得是唯一信息来源</b>。</p>
+  <p class="sub">只发一次、不重传、可丢。硬规则（<code>B602</code>）：<b>任何事件都不得是唯一信息来源</b>，状态变迁必须可从 <code>state</code> 推导。</p>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>类别</th><th>码</th></tr></thead>
+      <thead><tr><th>类别</th><th>核心事件码（21 个，外加合法 <code>x-*</code> 大写事件码）</th></tr></thead>
       <tbody>
-        <tr><td>会话</td><td><code>HELLO_ACCEPTED</code> <code>LINK_LOST</code> <code>LINK_RESTORED</code></td></tr>
+        <tr><td>会话与链路</td><td><code>HELLO_ACCEPTED</code> <code>LINK_LOST</code> ↔ <code>LINK_RESTORED</code></td></tr>
         <tr><td>授权</td><td><code>AUTHORITY_GRANTED</code> <code>AUTHORITY_LOST</code></td></tr>
-        <tr><td>飞行</td><td><code>ARMED</code> <code>DISARMED</code> <code>TAKEOFF_STARTED</code> <code>TAKEOFF_COMPLETED</code> <code>LANDING_STARTED</code> <code>LANDING_COMPLETED</code></td></tr>
-        <tr><td>任务</td><td><code>TASK_STARTED</code> <code>TASK_ARRIVED</code> <code>TASK_FAILED</code> <code>TASK_CANCELLED</code></td></tr>
-        <tr><td>告警与恢复</td><td><code>LOW_BATTERY</code> <code>FAILSAFE_ENGAGED</code> <code>FAILSAFE_CLEARED</code> <code>GPS_DEGRADED</code> <code>GPS_RESTORED</code> <code>CONTROL_OVERRUN</code></td></tr>
+        <tr><td>飞行周期</td><td><code>ARMED</code> <code>DISARMED</code> <code>TAKEOFF_STARTED</code> <code>TAKEOFF_COMPLETED</code> <code>LANDING_STARTED</code> <code>LANDING_COMPLETED</code></td></tr>
+        <tr><td>任务周期</td><td><code>TASK_STARTED</code> <code>TASK_ARRIVED</code> <code>TASK_FAILED</code> <code>TASK_CANCELLED</code></td></tr>
+        <tr><td>告警与恢复</td><td><code>LOW_BATTERY</code> <code>FAILSAFE_ENGAGED</code> ↔ <code>FAILSAFE_CLEARED</code> <code>GPS_DEGRADED</code> ↔ <code>GPS_RESTORED</code> <code>CONTROL_OVERRUN</code></td></tr>
       </tbody>
     </table>
   </div>
-  <p class="sub" style="margin-top:12px">劣化与恢复必须成对：<code>LINK_LOST↔LINK_RESTORED</code>、<code>GPS_DEGRADED↔GPS_RESTORED</code>、<code>FAILSAFE_ENGAGED↔FAILSAFE_CLEARED</code>。恢复只在状态<b>真的</b>回来时发。</p>
 </section>
 
 <!-- 12 --------------------------------------------------------------- -->
 <section id="s12">
   <h2 class="sec"><span class="n">12</span>错误与防乒乓</h2>
   <div class="cards">
-    <div class="card warn"><h4>收到 error 时，任何情况下禁止回 error</h4><p>连别的报文也别回。否则两端会无限对骂。</p></div>
-    <div class="card"><h4>不认识的 type：静默丢弃</h4><p>这是"新东西"。</p></div>
-    <div class="card warn"><h4>已知字段的未知枚举：拒绝并回 BAD_MESSAGE</h4><p>这是"老东西变了意思"，不能猜。</p></div>
-    <div class="card"><h4>命令类错误只走 result</h4><p>不要再用 error 说一遍。</p></div>
-    <div class="card"><h4>version 不符：最多回一次</h4><p><code>UNSUPPORTED_VERSION</code>，同一来源 5 s 内不重复。</p></div>
-  </div>
-  <h3>31 个错误码（节选）</h3>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th>类别</th><th>码</th></tr></thead>
-      <tbody>
-        <tr><td>协议</td><td><code>UNSUPPORTED_VERSION</code> <code>UNSUPPORTED_MESSAGE</code> <code>UNSUPPORTED_ACTION</code> <code>BAD_MESSAGE</code> <code>OUT_OF_RANGE</code></td></tr>
-        <tr><td>会话</td><td><code>TARGET_MISMATCH</code> <code>SESSION_MISMATCH</code> <code>NOT_CONNECTED</code> <code>SERVICE_UNAVAILABLE</code></td></tr>
-        <tr><td>授权</td><td><code>LEASE_BUSY</code> <code>LEASE_NOT_HELD</code> <code>LEASE_INVALID</code> <code>WINDOW_EXPIRED</code></td></tr>
-        <tr><td>前置条件</td><td><code>NOT_ARMABLE</code> <code>NOT_ARMED</code> <code>NOT_AIRBORNE</code> <code>ALREADY_AIRBORNE</code> <code>NOT_LANDED</code> <code>CONTROL_NOT_READY</code> <code>CONTROL_INACTIVE</code> <code>LANDING_IN_PROGRESS</code></td></tr>
-        <tr><td>并发与资源</td><td><code>BUSY</code> <code>REQUEST_CONFLICT</code> <code>RESOURCE_EXHAUSTED</code> <code>STATE_UNAVAILABLE</code></td></tr>
-        <tr><td>执行</td><td><code>EXECUTION_FAILED</code> <code>TASK_TIMEOUT</code> <code>TASK_PREEMPTED</code> <code>RESULT_UNKNOWN</code> <code>ACCEPTED</code> <code>ALREADY_SATISFIED</code></td></tr>
-      </tbody>
-    </table>
+    <div class="card warn"><h4>收到 <code>error</code> 永不回 <code>error</code></h4><p>甚至不回任何报文（<code>B701</code>），杜绝两端死循环互发。</p></div>
+    <div class="card"><h4>未知 <code>type</code> 静默丢弃</h4><p>当成将来新增的报文类型处理（<code>B703</code>），只打日志不报错。</p></div>
+    <div class="card warn"><h4>已知字段未知非 <code>x-</code> 枚举</h4><p>回 <code>error{BAD_MESSAGE}</code>（<code>B704</code>）；而合规 <code>x-</code> 动作回 <code>UNSUPPORTED_ACTION</code>。</p></div>
+    <div class="card"><h4>命令拒绝走 <code>result</code></h4><p>所有带 <code>id</code> 请求的失败/拒绝一律回 <code>result</code>，不再重复发 <code>error</code>（<code>B705</code>）。</p></div>
   </div>
 </section>
 
 <!-- 13 --------------------------------------------------------------- -->
 <section id="s13">
   <h2 class="sec"><span class="n">13</span>单位与坐标</h2>
-  <p class="sub">全协议用度，不用弧度。PX4/ROS 内部是弧度，转换在 adapter 里做一次。</p>
+  <p class="sub">线协议统一用<b>度 / 米 / 秒 / 整数毫秒</b>。ROS FLU 与 PX4 NED 的转换均封装在机载 adapter 内一次完成。</p>
   <figure>
-    <svg viewBox="0 0 920 250" role="img" aria-label="航向：从正北顺时针 0 到 360 度；ENU：东、北、上">
+    <svg viewBox="0 0 920 250" role="img" aria-label="航向顺时针 0..360 度；ENU 东、北、上；FRD vs FLU">
       <g font-family="ui-monospace, monospace" font-size="11">
-        <!-- compass -->
-        <circle cx="180" cy="125" r="80" fill="#0e161f" stroke="#22303f"/>
-        <line x1="180" y1="125" x2="180" y2="55" stroke="#448aff" stroke-width="2"/>
-        <text x="180" y="46" text-anchor="middle" fill="#448aff">N</text>
-        <text x="266" y="129" fill="#5d768f">E</text>
-        <text x="180" y="222" text-anchor="middle" fill="#5d768f">S</text>
-        <text x="92" y="129" fill="#5d768f">W</text>
-        <!-- 135° = 东南 -->
-        <line x1="180" y1="125" x2="230" y2="175" stroke="#ffc675" stroke-width="2"/>
-        <path d="M180 99 A26 26 0 1 1 198.4 143.4" fill="none" stroke="#ffc675" stroke-width="1.6"/>
-        <text x="219" y="112" fill="#ffc675">135°</text>
-        <text x="180" y="240" text-anchor="middle" fill="#e8f1fb" font-size="10">heading_deg：0=正北，顺时针，[0,360)</text>
+        <circle cx="170" cy="125" r="78" fill="#0e161f" stroke="#22303f"/>
+        <line x1="170" y1="125" x2="170" y2="55" stroke="#448aff" stroke-width="2"/>
+        <text x="170" y="45" text-anchor="middle" fill="#448aff">N (0°)</text>
+        <text x="256" y="129" fill="#5d768f">E (90°)</text>
+        <text x="170" y="220" text-anchor="middle" fill="#5d768f">S (180°)</text>
+        <text x="80" y="129" fill="#5d768f">W</text>
+        <line x1="170" y1="125" x2="220" y2="175" stroke="#ffc675" stroke-width="2"/>
+        <path d="M170 99 A26 26 0 1 1 188.4 143.4" fill="none" stroke="#ffc675" stroke-width="1.6"/>
+        <text x="210" y="112" fill="#ffc675">135°</text>
+        <text x="170" y="240" text-anchor="middle" fill="#e8f1fb" font-size="10">heading_deg = (90 - yaw_enu_deg) mod 360</text>
 
-        <!-- ENU -->
-        <line x1="640" y1="170" x2="830" y2="170" stroke="#448aff" stroke-width="1.6"/>
-        <text x="838" y="174" fill="#448aff">east (E)</text>
-        <line x1="640" y1="170" x2="640" y2="60" stroke="#00c853" stroke-width="1.6"/>
-        <text x="646" y="52" fill="#00c853">north (N)</text>
-        <line x1="640" y1="170" x2="740" y2="100" stroke="#b39ddb" stroke-width="2" stroke-dasharray="5 4"/>
-        <text x="748" y="96" fill="#b39ddb">(east, north)</text>
-        <circle cx="640" cy="170" r="4" fill="#ffc675"/>
-        <text x="628" y="192" text-anchor="end" fill="#ffc675" font-size="10">HOME (0,0,0)</text>
+        <line x1="470" y1="170" x2="660" y2="170" stroke="#448aff" stroke-width="1.6"/>
+        <text x="668" y="174" fill="#448aff">east (E)</text>
+        <line x1="470" y1="170" x2="470" y2="60" stroke="#00c853" stroke-width="1.6"/>
+        <text x="476" y="52" fill="#00c853">north (N)</text>
+        <circle cx="470" cy="170" r="4" fill="#ffc675"/>
+        <text x="458" y="192" text-anchor="end" fill="#ffc675" font-size="10">HOME (0,0,0)</text>
+
+        <rect x="700" y="52" width="195" height="146" rx="8" fill="#121a22" stroke="#22303f"/>
+        <text x="797" y="76" text-anchor="middle" fill="#cfe0f7" font-size="11">velocity 坐标轴约定</text>
+        <text x="716" y="102" fill="#9ee6a8" font-size="10">线协议：forward, right, up</text>
+        <text x="716" y="122" fill="#9ee6a8" font-size="10">        yaw_rate 顺时针(+)</text>
+        <line x1="716" y1="136" x2="878" y2="136" stroke="#22303f"/>
+        <text x="716" y="156" fill="#ffc675" font-size="10">ROS FLU：x=fwd, y=-right</text>
+        <text x="716" y="176" fill="#ffc675" font-size="10">        z=up, az=-rad(yaw)</text>
       </g>
     </svg>
-    <figcaption>航向以正北为 0、顺时针增大（135° 指向东南）。ENU 原点 = 起飞点，<code>up</code> 为相对高度；地理坐标另用 WGS84 经纬度。</figcaption>
+    <figcaption>ROS <code>drone_ws</code> 通过纯数学函数将四元数 ENU 航向转为正北顺时针 <code>heading_deg</code>，并把线上 FRD 速度转换为 ROS 1 <code>/drone/cmd_vel</code> 的 FLU 坐标系。</figcaption>
   </figure>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th>量</th><th>字段</th><th>单位</th></tr></thead>
-      <tbody>
-        <tr><td>航向</td><td><code>heading_deg</code></td><td>度，0=正北顺时针，仅显示、永不参与安全判断</td></tr>
-        <tr><td>角速度</td><td><code>yaw_rate_deg_s</code></td><td>度/秒，顺时针为正</td></tr>
-        <tr><td>线速度</td><td><code>*_m_s</code></td><td>米/秒</td></tr>
-        <tr><td>距离 / 高度</td><td><code>*_m</code></td><td>米</td></tr>
-        <tr><td>时间</td><td><code>at_ms</code> / <code>age_ms</code> / <code>ttl_ms</code></td><td>整数毫秒</td></tr>
-        <tr><td>电池</td><td><code>voltage_v</code> <code>current_a</code> <code>temperature_c</code> <code>remaining_percent</code></td><td>V / A / °C / %</td></tr>
-      </tbody>
-    </table>
-  </div>
 </section>
 
 <!-- 14 --------------------------------------------------------------- -->
 <section id="s14">
-  <h2 class="sec"><span class="n">14</span>扩展与版本</h2>
-  <p class="sub">第 2 条与第 4 条刻意不对称：不认识的类型可以忽略，不认识的枚举不行。</p>
+  <h2 class="sec"><span class="n">14</span>扩展与版本（v2.1 全链路 <code>x-</code> 规范）</h2>
+  <p class="sub">v2.1 维持 <code>version = 2</code>；只做加法不改旧义。同时修复了 v2.0 仅在能力键名放行 <code>x-</code> 而动作/事件/上报组却被 Schema 拒收的问题。</p>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>你收到</th><th>怎么做</th><th>为什么</th></tr></thead>
+      <thead><tr><th>扩展位置</th><th>允许正则</th><th>示例</th><th>未声明 / 未知时的处理</th></tr></thead>
       <tbody>
-        <tr><td>未知的 <code>type</code></td><td>静默丢弃 + 记日志，<b>不回 error</b></td><td>这是"新东西"</td></tr>
-        <tr><td>未知的 <code>data</code> 字段</td><td>忽略</td><td>前向兼容</td></tr>
-        <tr><td>已知字段的未知枚举值</td><td>拒绝并回 <code>BAD_MESSAGE</code></td><td>这是"老东西变了意思"</td></tr>
-        <tr><td>未在 <code>capabilities</code> 声明的 action</td><td><code>UNSUPPORTED_ACTION</code></td><td>别硬试</td></tr>
-        <tr><td><code>x-</code> 前缀的字段 / 能力 / 动作 / 事件码 / 上报组</td><td>忽略其语义，但不得因此拒绝报文；未声明的 <code>x-</code> 动作回 <code>UNSUPPORTED_ACTION</code></td><td>厂商扩展位（v2.1 全链路放行）</td></tr>
-        <tr><td>主版本不是 2</td><td><code>UNSUPPORTED_VERSION</code>，不猜、不降级</td><td>破坏性变更换主版本</td></tr>
+        <tr><td><code>hello.capabilities</code> / 字段名</td><td><code>^x-[a-z0-9][a-z0-9._-]{0,31}$</code></td><td><code>"x-gimbal": {"timeout_ms": 5000}</code></td><td>接收方忽略不认识的扩展结构</td></tr>
+        <tr><td><code>command.action</code> / <code>state.task.action</code></td><td><code>^x-[a-z0-9][a-z0-9._-]{0,31}$</code></td><td><code>"x-gimbal-tilt"</code> / <code>"x-probe-noop"</code></td><td><b>未声明时</b>回 <code>result{rejected, UNSUPPORTED_ACTION}</code>（<code>B704</code>）</td></tr>
+        <tr><td><code>event.code</code></td><td><code>^x-[A-Z0-9][A-Z0-9_]{0,61}$</code></td><td><code>"x-GIMBAL_LOCKED"</code></td><td>Hub 正常收录展示，不因未知码丢弃</td></tr>
+        <tr><td><code>hello.reports</code> / <code>state.x-*</code></td><td><code>^x-[a-z0-9][a-z0-9._-]{0,31}$</code></td><td><code>"x-gimbal"</code></td><td>并行业务/载荷独立建组，严禁占用 <code>state.task</code>（<code>B419</code>）</td></tr>
       </tbody>
     </table>
   </div>
-  <h3>能力即数据</h3>
-<pre class="code"><span class="k">"capabilities"</span>: {
-  <span class="k">"arm"</span>: {}, <span class="k">"disarm"</span>: {},
-  <span class="k">"takeoff"</span>: { <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">20.0</span> } },
-  <span class="k">"land"</span>: {},
+<pre class="code"><span class="c">// 一份完整标准的 v2.1 hello.capabilities（PX4 实机 / 仿真通用范本）</span>
+<span class="k">"capabilities"</span>: {
+  <span class="k">"arm"</span>: {},
+  <span class="k">"disarm"</span>: {},
+  <span class="k">"takeoff"</span>: { <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">20.0</span> }, <span class="k">"timeout_ms"</span>: <span class="n">30000</span> },
+  <span class="k">"land"</span>: { <span class="k">"timeout_ms"</span>: <span class="n">30000</span> },
   <span class="k">"velocity"</span>: { <span class="k">"max_forward_m_s"</span>: <span class="n">3.0</span>, <span class="k">"max_right_m_s"</span>: <span class="n">3.0</span>,
                 <span class="k">"max_up_m_s"</span>: <span class="n">1.0</span>, <span class="k">"max_yaw_rate_deg_s"</span>: <span class="n">90.0</span> },
   <span class="k">"goto"</span>: { <span class="k">"frames"</span>: [<span class="s">"wgs84"</span>, <span class="s">"enu"</span>], <span class="k">"max_distance_m"</span>: <span class="n">500.0</span>,
-            <span class="k">"max_speed_m_s"</span>: <span class="n">5.0</span>, <span class="k">"acceptance_radius_m"</span>: <span class="n">1.0</span> },
-  <span class="k">"abort"</span>: {}          <span class="c">// 必须声明</span>
+            <span class="k">"max_speed_m_s"</span>: <span class="n">5.0</span>, <span class="k">"acceptance_radius_m"</span>: <span class="n">1.0</span>,
+            <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">30.0</span> } },
+  <span class="k">"abort"</span>: {}
 }</pre>
-  <p class="sub"><b>键就是 <code>command.action</code> 的取值</b>，限值挂在键下。没有第二份"限值表"，"声明了却没限值"在结构上不可能出现。</p>
 </section>
 
 <!-- 15 --------------------------------------------------------------- -->
 <section id="s15">
-  <h2 class="sec"><span class="n">15</span>一致性验收</h2>
-  <p class="sub">"对齐"只有一句话：L1 + L2 全绿，然后在兼容矩阵里加一行。</p>
+  <h2 class="sec"><span class="n">15</span>一致性验收（L1 + L2）</h2>
+  <p class="sub">“协议对齐”只有一个客观标准：通过离线 <b>249 条 L1 向量</b>，并在黑盒假 Hub 下跑通全部 <b>12 个 L2 场景</b>。</p>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>级别</th><th>内容</th><th>判据</th><th>必过</th></tr></thead>
+      <thead><tr><th>级别</th><th>内容</th><th>工具与命令</th><th>备注</th></tr></thead>
       <tbody>
-        <tr><td>L1 报文级</td><td>249 条向量：合法必须通过，非法必须死在指定层</td><td><code>validate.py</code> 全绿</td><td>✅</td></tr>
-        <tr><td>L2 会话级</td><td>12 个场景（见下）</td><td><code>conformance.py</code> 退出码 0</td><td>✅</td></tr>
-        <tr><td>L3 行为级</td><td>频率、重传次数、归零时限的时序容差</td><td>只出报告</td><td>❌（弱网会误杀）</td></tr>
+        <tr><td><b>L1 报文级</b></td><td>249 条向量（110 合法 / 139 非法），逐条匹配拦截层</td><td><code>python3 docs/protocol/v2/validate.py</code></td><td>覆盖率闸门强制每类动作/码均有向量</td></tr>
+        <tr><td><b>L2 会话级</b></td><td>12 个时序、故障、扩展黑盒场景</td><td><code>python3 sim_uav/tools/conformance.py --agent &lt;ip&gt;:8090 [--profile real]</code></td><td><code>--profile real</code> 自动适配 5 s 刹停与 ×1.5 超时容差</td></tr>
       </tbody>
     </table>
   </div>
-  <h3>12 个场景</h3>
+  <h3>12 个场景一览</h3>
   <ol style="columns:2;column-gap:34px">
-    <li>握手：hello → 心跳 → 状态</li>
+    <li>握手：hello → 窗口 → 心跳 → 状态</li>
     <li>无租约发命令 → <code>LEASE_NOT_HELD</code></li>
-    <li>过期窗口 → <code>WINDOW_EXPIRED</code> 且状态不变</li>
-    <li>同 id 同内容重发 → 只执行一次</li>
-    <li>同 id 不同内容 → <code>REQUEST_CONFLICT</code></li>
-    <li>7 个动作的成功路径</li>
-    <li>goto 任务进度单调、终态 success</li>
-    <li>任务中 abort → <code>cancelled</code> + 停住</li>
-    <li>停心跳 3 s → 归零 + <code>AUTHORITY_LOST</code></li>
-    <li>超限速度 → 不运动 + <code>OUT_OF_RANGE</code></li>
-    <li>静默后重连 → 重新 hello、旧租约失效</li>
-    <li><code>x-</code> 扩展不被拒绝</li>
+    <li>过期窗口 → <code>WINDOW_EXPIRED</code> 且无状态改变</li>
+    <li>同 <code>id</code> 同载荷重发 → 只执行一次</li>
+    <li>同 <code>id</code> 不同载荷 → <code>REQUEST_CONFLICT</code></li>
+    <li>7 个动作全程成功（按 <code>timeout_ms</code> 等待）</li>
+    <li><code>goto</code> 任务：<code>state.task</code> ≤2 s 刷新、单调增、终态 <code>success</code></li>
+    <li>任务中 <code>abort</code> → 旧任务 <code>cancelled</code> + 刹停悬停</li>
+    <li>停心跳 3 s → 归零停稳 + <code>AUTHORITY_LOST</code></li>
+    <li>超限速度 / 水平越界 / 超高度 <code>goto</code> → 不运动且回 <code>OUT_OF_RANGE</code></li>
+    <li>静默 3 s 后重连 → 重新 <code>hello</code> + 新租约，旧租约失效</li>
+    <li><code>x-</code> 字段忽略 + 未声明 <code>x-probe-noop</code> 回 <code>UNSUPPORTED_ACTION</code></li>
   </ol>
 </section>
 
 <!-- 16 --------------------------------------------------------------- -->
 <section id="s16">
-  <h2 class="sec"><span class="n">16</span>三个坑（参考实现真的踩过）</h2>
-  <div class="cards">
-    <div class="card warn"><h4>窗口只能复用 300 ms 内的任意一个</h4><p>只认"最新那个"，Hub 落后 150 ms 就被误判过期。要保留最近所有未过期窗口。</p><p class="rule" style="margin-top:6px">B202</p></div>
-    <div class="card warn"><h4>样本停了必须归零</h4><p>保留最后一条 <code>velocity</code> 会让飞机一直飞。超过窗口没新样本就要清零，通道可以继续开着。</p><p class="rule" style="margin-top:6px">B802</p></div>
-    <div class="card warn"><h4>心跳里的窗口可能已过期</h4><p>它只证明回程链路通。因为窗口过期就丢租约，等于飞行中自己解除控制权。</p><p class="rule" style="margin-top:6px">B207</p></div>
+  <h2 class="sec"><span class="n">16</span>实战演练：模拟无人机 <code>sim_uav</code> vs ROS 1 PX4 仿真</h2>
+  <p class="sub">通过真实运行日志与报文案例，对照看懂“零依赖参考仿真”与“机载 ROS 1 + PX4 Gazebo 仿真”如何Speak the same v2.1 contract。</p>
+
+  <div class="tabs-bar" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="tab-sim">1. 模拟无人机 sim_uav 完整报文实录</button>
+    <button type="button" class="tab-btn" data-tab="tab-ros1">2. ROS 1 + PX4 SITL (drone_ws) 全链路对照</button>
+    <button type="button" class="tab-btn" data-tab="tab-diff">3. v2.0 → v2.1 核心特性与回退矩阵</button>
+  </div>
+
+  <!-- TAB 1: sim_uav concrete trace -->
+  <div id="tab-sim" class="tab-panel active">
+    <p>场景：启动 <code>drone_server</code> Hub（8080 Web / 8081 UDP）后，在本机直接运行内置模拟无人机：</p>
+<pre class="code"><span class="c"># 启动 sim_uav，演示自定义起降 30 s 超时与 [0.5, 50] m 航点高度安全包络</span>
+cd drone_server
+python3 -m sim_uav --hub-host 127.0.0.1 --hub-port 8081 --config sim_uav/config.example.json</pre>
+
+    <div class="trace-step">
+      <header><span class="tag a2h">Step 1 · A→H</span> 启动注册：<code>hello</code> 声明能力与 30 s 超时</header>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:.86rem">Hub 收到后立即记录 <code>capabilities</code>，在之后 <code>takeoff/land</code> 期间按 <code>30000 ms</code> 跟踪（不写则按 <code>8000 ms</code>），并在下发 <code>goto</code> 前读取高度上下限。</p>
+<pre class="code" style="margin:0">{
+  <span class="k">"type"</span>: <span class="s">"hello"</span>, <span class="k">"drone_id"</span>: <span class="s">"sim-drone-01"</span>,
+  <span class="k">"data"</span>: {
+    <span class="k">"vehicle"</span>: { <span class="k">"model"</span>: <span class="s">"SimUAV"</span>, <span class="k">"firmware"</span>: <span class="s">"sim-2.1.0"</span> },
+    <span class="k">"capabilities"</span>: {
+      <span class="k">"arm"</span>: {}, <span class="k">"disarm"</span>: {},
+      <span class="k">"takeoff"</span>: { <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">20.0</span> }, <span class="k">"timeout_ms"</span>: <span class="n">30000</span> },
+      <span class="k">"land"</span>: { <span class="k">"timeout_ms"</span>: <span class="n">30000</span> },
+      <span class="k">"velocity"</span>: { <span class="k">"max_forward_m_s"</span>: <span class="n">3.0</span>, <span class="k">"max_right_m_s"</span>: <span class="n">3.0</span>, <span class="k">"max_up_m_s"</span>: <span class="n">1.0</span>, <span class="k">"max_yaw_rate_deg_s"</span>: <span class="n">90.0</span> },
+      <span class="k">"goto"</span>: { <span class="k">"frames"</span>: [<span class="s">"wgs84"</span>, <span class="s">"enu"</span>], <span class="k">"max_distance_m"</span>: <span class="n">500.0</span>, <span class="k">"max_speed_m_s"</span>: <span class="n">3.0</span>, <span class="k">"acceptance_radius_m"</span>: <span class="n">1.0</span>,
+                <span class="k">"relative_altitude_m"</span>: { <span class="k">"min"</span>: <span class="n">0.5</span>, <span class="k">"max"</span>: <span class="n">120.0</span> } },
+      <span class="k">"abort"</span>: {}
+    },
+    <span class="k">"reports"</span>: [<span class="s">"facts"</span>, <span class="s">"pose"</span>, <span class="s">"battery"</span>, <span class="s">"gps"</span>, <span class="s">"home"</span>, <span class="s">"task"</span>]
+  }
+}</pre>
+    </div>
+
+    <div class="trace-step">
+      <header><span class="tag h2a">Step 2 · H↔A</span> 授权与起飞：<code>grant</code> → <code>arm</code> → <code>takeoff(3.0m)</code></header>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:.86rem">起飞途中 <code>sim_uav/state.py</code> 随物理模式从 <code>ground</code> → <code>taking_off</code> → <code>airborne</code> 演进；网页优先渲染 <code>flight_phase</code>。</p>
+<pre class="code" style="margin:0"><span class="c">// Hub 下发（引用 300 ms 内的 window_id 与有效 lease_id）</span>
+{ <span class="k">"type"</span>: <span class="s">"command"</span>, <span class="k">"data"</span>: { <span class="k">"id"</span>: <span class="s">"c-a9f0"</span>, <span class="k">"kind"</span>: <span class="s">"discrete"</span>, <span class="k">"action"</span>: <span class="s">"takeoff"</span>, <span class="k">"params"</span>: { <span class="k">"relative_altitude_m"</span>: <span class="n">3.0</span> }, … } }
+<span class="c">// sim_uav 先回 ack，爬升途中 state.facts.flight_phase = "taking_off"；到达 3.0 m ±0.05 m 转 HOLD 后发 result：</span>
+{ <span class="k">"type"</span>: <span class="s">"result"</span>, <span class="k">"data"</span>: { <span class="k">"id"</span>: <span class="s">"c-a9f0"</span>, <span class="k">"status"</span>: <span class="s">"success"</span>, <span class="k">"code"</span>: <span class="s">"ACCEPTED"</span>, <span class="k">"message"</span>: <span class="s">"reached 3.00 m"</span> } }</pre>
+    </div>
+
+    <div class="trace-step">
+      <header><span class="tag both">Step 3 · 门禁测试</span> 越界高度 <code>goto</code>、未声明 <code>x-</code> 动作、合法航点任务</header>
+      <p style="margin:0 0 8px;color:var(--dim);font-size:.86rem">若对 <code>sim_uav</code> 直发 <code>up_m: 130.0</code>（超过 <code>max: 120.0</code>），Hub 和 agent 两端都会直接拒收且不裁剪；发送合法航点则进入 <code>state.task</code> 循环。</p>
+<pre class="code" style="margin:0"><span class="c">// 1) 越界高度 → 直接 result(rejected, OUT_OF_RANGE)，不发 ack</span>
+<span class="k">→ command</span> goto { <span class="k">"position"</span>: { <span class="k">"frame"</span>: <span class="s">"enu"</span>, <span class="k">"east_m"</span>: <span class="n">4.0</span>, <span class="k">"north_m"</span>: <span class="n">0.0</span>, <span class="k">"up_m"</span>: <span class="n">130.0</span> } }
+<span class="k">← result</span>  { <span class="k">"status"</span>: <span class="s">"rejected"</span>, <span class="k">"code"</span>: <span class="s">"OUT_OF_RANGE"</span>, <span class="k">"message"</span>: <span class="s">"target altitude 130.00 m outside [0.50, 120.00]"</span> }
+
+<span class="c">// 2) 未声明的厂商扩展动作 → 合规但未实现，回 UNSUPPORTED_ACTION（非 BAD_MESSAGE）</span>
+<span class="k">→ command</span> x-probe-noop { <span class="k">"reason"</span>: <span class="s">"conformance"</span> }
+<span class="k">← result</span>  { <span class="k">"status"</span>: <span class="s">"rejected"</span>, <span class="k">"code"</span>: <span class="s">"UNSUPPORTED_ACTION"</span>, <span class="k">"message"</span>: <span class="s">"x-probe-noop is not declared in hello.capabilities"</span> }
+
+<span class="c">// 3) 合法航点 → ack 后由 state.task 报进度至到达</span>
+<span class="k">← state.task</span> { <span class="k">"age_ms"</span>: <span class="n">0</span>, <span class="k">"id"</span>: <span class="s">"c-goto1"</span>, <span class="k">"action"</span>: <span class="s">"goto"</span>, <span class="k">"phase"</span>: <span class="s">"executing"</span>, <span class="k">"percent"</span>: <span class="n">78.4</span>, <span class="k">"started_at_ms"</span>: <span class="n">1796129012345</span> }
+<span class="k">← result</span>     { <span class="k">"id"</span>: <span class="s">"c-goto1"</span>, <span class="k">"status"</span>: <span class="s">"success"</span>, <span class="k">"code"</span>: <span class="s">"ACCEPTED"</span>, <span class="k">"message"</span>: <span class="s">"arrived"</span> }</pre>
+    </div>
+  </div>
+
+  <!-- TAB 2: ROS1 + PX4 SITL -->
+  <div id="tab-ros1" class="tab-panel">
+    <p>在真实机载环境（Jetson Orin NX · Ubuntu 20.04 · <b>ROS 1 Noetic</b> + PX4 v1.14.3 Gazebo Classic）中，独立仓库 <code>drone_ws</code> 通过双层桥接接入本套 v2.1 协议：</p>
+    <figure>
+      <svg viewBox="0 0 920 220" role="img" aria-label="ROS 1 drone_ws 内部数据流向">
+        <g font-family="ui-monospace, monospace" font-size="11">
+          <rect x="14" y="54" width="160" height="112" rx="8" fill="#16202b" stroke="#1e3a63"/>
+          <text x="94" y="84" text-anchor="middle" fill="#a8c7f0" font-size="12">drone_server Hub</text>
+          <text x="94" y="106" text-anchor="middle" fill="#93a7bd" font-size="10">UDP :8081 ↔ :8090</text>
+          <text x="94" y="128" text-anchor="middle" fill="#93a7bd" font-size="10">30 s 离散超时监控</text>
+          <text x="94" y="148" text-anchor="middle" fill="#ffc675" font-size="10">Web :8080 控制台</text>
+
+          <rect x="225" y="34" width="230" height="152" rx="8" fill="#131c27" stroke="#3d3355"/>
+          <text x="340" y="58" text-anchor="middle" fill="#b39ddb" font-size="12">drone_client (V2AgentCore)</text>
+          <text x="238" y="82" fill="#cfe0f7" font-size="10">• contract.py（同源 SHA-256）</text>
+          <text x="238" y="102" fill="#cfe0f7" font-size="10">• authority.py（窗口/租约/去重）</text>
+          <text x="238" y="122" fill="#cfe0f7" font-size="10">• v2_tasks.py（wgs84/enu 制导）</text>
+          <text x="238" y="142" fill="#cfe0f7" font-size="10">• telemetry_reporter（flight_phase）</text>
+          <text x="238" y="162" fill="#ffc675" font-size="10">• config.sitl.yaml（30 s / 0.5–30 m）</text>
+
+          <rect x="505" y="34" width="205" height="152" rx="8" fill="#0f1c15" stroke="#1d4b30"/>
+          <text x="607" y="58" text-anchor="middle" fill="#9ee6a8" font-size="12">drone_px4_node (rospy)</text>
+          <text x="518" y="82" fill="#cfe0f7" font-size="10">• /drone/state (VehicleState)</text>
+          <text x="518" y="102" fill="#cfe0f7" font-size="10">• /drone/telemetry/odometry</text>
+          <text x="518" y="122" fill="#cfe0f7" font-size="10">• /drone/cmd_vel (20 Hz FLU)</text>
+          <text x="518" y="142" fill="#cfe0f7" font-size="10">• /drone/control/{arm,takeoff,</text>
+          <text x="518" y="160" fill="#cfe0f7" font-size="10">  land,offboard,reboot}</text>
+
+          <rect x="755" y="54" width="150" height="112" rx="8" fill="#1d1710" stroke="#6b4a2a"/>
+          <text x="830" y="84" text-anchor="middle" fill="#ffc675" font-size="12">PX4 v1.14.3 SITL</text>
+          <text x="830" y="108" text-anchor="middle" fill="#93a7bd" font-size="10">Gazebo Classic (iris)</text>
+          <text x="830" y="128" text-anchor="middle" fill="#93a7bd" font-size="10">MAVLink UDP :14540</text>
+          <text x="830" y="148" text-anchor="middle" fill="#9ee6a8" font-size="10">LandedState 四态源</text>
+
+          <line x1="174" y1="110" x2="221" y2="110" stroke="#448aff" stroke-width="2"/>
+          <line x1="455" y1="110" x2="501" y2="110" stroke="#00c853" stroke-width="2"/>
+          <line x1="710" y1="110" x2="751" y2="110" stroke="#ffc675" stroke-width="2"/>
+        </g>
+      </svg>
+      <figcaption><code>drone_px4_node</code> 只对外暴露标准 ROS 1 话题与服务；<code>drone_client</code> 将它们精确翻译成 v2.1 UDP 合同。</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>关键难点（PX4 实测踩坑）</th><th><code>drone_ws</code> ROS 1 的 v2.1 解法</th></tr></thead>
+        <tbody>
+          <tr><td>PX4 起降常耗时 10–25 s，超过 v2.0 的 8 s 离散上限</td><td>在 <code>config.sitl.yaml</code> 与 <code>config.yaml</code> 为 <code>takeoff</code>/<code>land</code> 声明 <code>timeout_ms: 30000</code>（<code>B418</code>），告别超时截断</td></tr>
+          <tr><td>降落过程中 PX4 <code>in_air</code> 先变 <code>false</code>，若只看布尔值会提前判定落地结束</td><td><code>VehicleState.msg</code> 透传 MAVSDK <code>LandedState</code> 四态；<code>V2AgentCore</code> 要求 <code>flight_phase != "landing"</code> 才判定 <code>land</code> 成功，并在 <code>landing</code> 期拒绝新 <code>takeoff</code>（<code>LANDING_IN_PROGRESS</code>）</td></tr>
+          <tr><td>PX4 从 3 m/s 急停（<code>abort</code> / 断租约）受惯性与风阻影响，2 s 来不及降到 &lt;0.2 m/s</td><td><code>conformance.py --profile real</code> 自动把刹停等待放宽到 <code>5.0 s</code>、动作等待 ×1.5；实测 <code>abort</code> 在 <code>0.19 m/s</code> 稳稳通过</td></tr>
+          <tr><td>机载机为 Ubuntu 20.04 默认 Python 3.8</td><td><code>contract.py</code> 零第三方依赖且全模块启用 <code>from __future__ import annotations</code>，Python 3.8–3.12 原生通跑</td></tr>
+        </tbody>
+      </table>
+    </div>
+<pre class="code"><span class="c"># 真实 PX4 v1.14.3 SITL 黑盒验收实测输出（conformance.py --agent 127.0.0.1:8090 --drone-id px4-drone-01 --profile real）</span>
+PASS  01 handshake            1.4s  hello + windows (16.7 Hz) + heartbeat + state
+PASS  02 no lease             0.2s  rejected with LEASE_INVALID
+PASS  03 expired window       0.6s  WINDOW_EXPIRED and no state change
+PASS  04 duplicate request    8.1s  one execution, one result
+PASS  05 id conflict          8.2s  same id + different payload rejected
+PASS  06 seven actions       22.8s  arm:success, takeoff:success, velocity:success, velocity:success, goto:success, abort:already_satisfied, land:success, disarm:success
+PASS  07 goto task           23.3s  144 progress samples, last 92%
+PASS  08 abort task          26.4s  cancelled, stopped at 0.19 m/s
+PASS  09 lease expiry        27.6s  streaming at 1.39 m/s, stopped, then LEASE_NOT_HELD
+PASS  10 out of range        24.1s  no motion (0.01 m); over-limit sample and over-limit goto both refused; over-limit altitude 40 m refused
+PASS  11 reconnect            8.6s  re-hello seen, old lease rejected with LEASE_INVALID
+PASS  12 x- extension         2.2s  x- field ignored, arm accepted, undeclared x- action refused
+<span class="s">12/12 scenarios passed · 全程观测 flight_phase ∈ ['ground', 'taking_off', 'airborne', 'landing']</span></pre>
+  </div>
+
+  <!-- TAB 3: v2.0 vs v2.1 matrix -->
+  <div id="tab-diff" class="tab-panel">
+    <p>v2.1 的全部字段均为<b>可选项或加法扩展</b>：不带新字段的 v2.0 Agent 仍可零改动接入 v2.1 Hub，不会有任何中断。</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>特性 / 模块</th><th>若对方只发 v2.0（缺省行为）</th><th>若对方升级到 v2.1（声明即生效）</th></tr></thead>
+        <tbody>
+          <tr><td><code>capabilities.&lt;action&gt;.timeout_ms</code>（<code>B418</code>）</td><td>Hub 与 Agent 一律按固定 <code>8000 ms</code> 判离散超时</td><td>按各动作声明的 <code>1000–120000 ms</code> 执行（实机起降典型 <code>30000 ms</code>）</td></tr>
+          <tr><td><code>facts.flight_phase</code></td><td>网页按 <code>in_air</code> / <code>armed</code> 推断，“飞行阶段”栏显示“未上报”</td><td>优先渲染 <code>ground / taking_off / airborne / landing</code> 四态（地面再区分待机/已解锁）</td></tr>
+          <tr><td><code>capabilities.goto.relative_altitude_m</code></td><td>Hub 不做 <code>goto</code> 目标高度预检，仅检查水平距离与 frame</td><td>Hub 发出前 + Agent 执行前双重校验高度上下限，越界一律 <code>OUT_OF_RANGE</code></td></tr>
+          <tr><td><code>x-</code> 动作 / 事件 / 上报组（<code>B419/B704</code>）</td><td>仅能使用 7 个核心动作与 21 个核心事件</td><td>合规 <code>x-*</code> 动作、事件码、自定义状态组全链路透传；未声明动作回 <code>UNSUPPORTED_ACTION</code></td></tr>
+          <tr><td><code>conformance.py --profile real</code></td><td>默认 <code>sim</code>（<code>stop_timeout=2.0</code>, <code>timeout_scale=1.0</code>）</td><td>放宽为 <code>stop_timeout=5.0</code>, <code>timeout_scale=1.5</code>，严格程度与判据丝毫不减</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 
 <!-- 17 --------------------------------------------------------------- -->
 <section id="s17">
-  <h2 class="sec"><span class="n">17</span>v1 → v2 的变化</h2>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th>项目</th><th>v1.1</th><th>v2.0</th></tr></thead>
-      <tbody>
-        <tr><td>报文种类</td><td>14</td><td>12（状态三合一、授权二合一、去 heartbeat_response、加 bye）</td></tr>
-        <tr><td>能力表达</td><td><code>capabilities[]</code> + <code>limits{}</code></td><td><code>capabilities{}</code>，键=动作名</td></tr>
-        <tr><td>命令关联</td><td><code>request_session_id</code> + <code>request_sequence</code></td><td>客户端生成 <code>id</code></td></tr>
-        <tr><td>生命周期</td><td>只有"提交→8 s 结果"</td><td>discrete / task</td></tr>
-        <tr><td>进度</td><td>无</td><td><code>state.task</code>（不新增报文）</td></tr>
-        <tr><td>状态</td><td>三条消息</td><td>一条，六组，每组 <code>age_ms</code></td></tr>
-        <tr><td>事件</td><td>无</td><td>21 个码</td></tr>
-        <tr><td>角速度</td><td><code>rad/s</code></td><td><code>deg/s</code></td></tr>
-        <tr><td>结果状态</td><td><code>accepted</code> 等 5 个</td><td>6 个（<code>success</code>，新增 <code>cancelled</code>）</td></tr>
-        <tr><td>维护</td><td><code>reboot</code>（v1.1 已删）</td><td>不设，走带外</td></tr>
-        <tr><td>认证</td><td>无</td><td>无（预留字段，不校验）</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>v2.0 → v2.1（本次升级，全部可选）</h3>
-  <p class="sub"><code>version</code> 仍是 <code>2</code>；不带新字段的 v2.0 报文一字不改即可通过。</p>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th>#</th><th>变更</th><th>位置</th><th>默认</th></tr></thead>
-      <tbody>
-        <tr><td>1</td><td>离散动作超时可声明</td><td><code>capabilities.&lt;action&gt;.timeout_ms</code></td><td>8000 ms</td></tr>
-        <tr><td>2</td><td><code>x-</code> 动作 / 事件 / 上报组全链路放行</td><td><code>command.action</code>、<code>state.task.action</code>、<code>event.code</code>、<code>hello.reports</code></td><td>核心枚举不变</td></tr>
-        <tr><td>3</td><td><code>goto</code> 目标高度安全包络</td><td><code>capabilities.goto.relative_altitude_m</code></td><td>不做高度门禁</td></tr>
-        <tr><td>4</td><td>飞行阶段枚举</td><td><code>state.facts.flight_phase</code></td><td>回退 <code>in_air</code>/<code>landed</code></td></tr>
-        <tr><td>5</td><td>验收工具适配实机</td><td><code>conformance.py --profile real</code></td><td>按 <code>sim</code> 参数</td></tr>
-        <tr><td>6</td><td>文档 / Web / 兼容矩阵同步</td><td>本页、接入指南、控制台</td><td>—</td></tr>
-      </tbody>
-    </table>
+  <h2 class="sec"><span class="n">17</span>三个常见坑（真实踩过）</h2>
+  <div class="cards">
+    <div class="card warn"><h4>窗口只能复用 300 ms 内的任意一个</h4><p>只认“最新那个”的话，Hub 落后 150 ms 就会被误判过期。正确做法是维护最近所有未过期窗口的集合。</p><p class="rule" style="margin-top:6px">B202</p></div>
+    <div class="card warn"><h4>速度样本断流必须立刻归零</h4><p>保留最后一条 <code>velocity</code> 会让飞机一直飞。超过当前窗口未收到新样本就必须置零速度，同时可保持通道开启。</p><p class="rule" style="margin-top:6px">B802</p></div>
+    <div class="card warn"><h4>心跳回带的窗口允许已经过期</h4><p><code>heartbeat.window_id</code> 只用来证明回程链路通。因为窗口轮换就踢掉租约，等于在空中自己切断控制权。</p><p class="rule" style="margin-top:6px">B207</p></div>
   </div>
 </section>
 
 <!-- 18 --------------------------------------------------------------- -->
 <section id="s18">
-  <h2 class="sec"><span class="n">18</span>文件与命令</h2>
+  <h2 class="sec"><span class="n">18</span>协议演进：v1 → v2.0 → v2.1</h2>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th>想知道什么</th><th>看哪里</th></tr></thead>
+      <thead><tr><th>对比维度</th><th>v1.1（历史归档）</th><th>v2.0（代际重构）</th><th>v2.1（当前规范 · wire=2）</th></tr></thead>
       <tbody>
-        <tr><td>规范正文（权威）</td><td><a href="../UDP%20Control%20Protocol%20v2.0.md">UDP Control Protocol v2.0.md</a></td></tr>
-        <tr><td>机载端怎么实现</td><td><a href="../AGENT_INTEGRATION.md">AGENT_INTEGRATION.md</a></td></tr>
-        <tr><td>时序与故障规则（64 条）</td><td><a href="v2/behavior.md">protocol/v2/behavior.md</a></td></tr>
-        <tr><td>结构定义</td><td><a href="v2/message.schema.json">protocol/v2/message.schema.json</a></td></tr>
-        <tr><td>合法 / 非法向量</td><td><a href="v2/fixtures.json">protocol/v2/fixtures.json</a></td></tr>
-        <tr><td>部署运维</td><td><a href="../LAN_DEPLOYMENT.md">LAN_DEPLOYMENT.md</a></td></tr>
-        <tr><td>公网边界</td><td><a href="../PUBLIC_EDGE.md">PUBLIC_EDGE.md</a></td></tr>
+        <tr><td>报文与方向</td><td>14 种（含冗余回复）</td><td>12 种（状态合并为一组报文，增 <code>bye</code>）</td><td>不变（保持 12 种）</td></tr>
+        <tr><td>能力与参数</td><td>数组 + 分离限值表</td><td><code>capabilities</code> 键即动作名 + 内嵌限值</td><td>新增 <code>timeout_ms</code>、<code>goto.relative_altitude_m</code></td></tr>
+        <tr><td>生命周期</td><td>单一 8 s 超时</td><td><code>discrete</code>（8 s）与 <code>task</code>（<code>state.task</code>）</td><td>离散支持按能力声明 1–120 s；<code>B419</code> 独占运动槽位</td></tr>
+        <tr><td>状态着陆检测</td><td>独立 topic 拼凑</td><td><code>facts.in_air</code> / <code>landed</code> 双布尔</td><td>新增可选四态 <code>flight_phase</code>（保留双布尔兼容）</td></tr>
+        <tr><td>厂商扩展位</td><td>零散额外字段</td><td>仅 <code>capabilities</code> 键与 extra 字段</td><td>动作 / 事件码 / 上报组 / <code>task.action</code> 全链路 <code>x-</code> 放行</td></tr>
+        <tr><td>角速度单位</td><td><code>rad/s</code></td><td>统一 <code>deg/s</code></td><td>统一 <code>deg/s</code></td></tr>
       </tbody>
     </table>
   </div>
-<pre class="code"><span class="c"># A. Hub 侧（在 drone_server/ 目录下）</span>
-python3 docs/protocol/v2/validate.py            <span class="c"># 合同自检，不需要任何服务</span>
-./scripts/run_hub.sh                            <span class="c"># 网页 8080，agent UDP 8081</span>
-python3 tools/lan_smoke.py --url http://127.0.0.1:8080 --drone-id sim-drone-01
+</section>
 
-<span class="c"># B. 无人机侧（在 sim_uav/ 目录下）</span>
-python3 -m sim_uav --hub-host 127.0.0.1 --hub-port 8081
+<!-- 19 --------------------------------------------------------------- -->
+<section id="s19">
+  <h2 class="sec"><span class="n">19</span>文件清单与常用命令</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>我想查 / 改什么</th><th>对应路径（统一位于 <code>drone_server/</code> 内）</th></tr></thead>
+      <tbody>
+        <tr><td>协议规范正文（权威）</td><td><a href="../UDP%20Control%20Protocol%20v2.0.md">docs/UDP Control Protocol v2.0.md</a>（文件名保留代际，内容为 v2.1）</td></tr>
+        <tr><td>行为与时序规则（64 条）</td><td><a href="v2/behavior.md">docs/protocol/v2/behavior.md</a></td></tr>
+        <tr><td>JSON Schema（Draft 2020-12）</td><td><a href="v2/message.schema.json">docs/protocol/v2/message.schema.json</a></td></tr>
+        <tr><td>249 条权威向量 &amp; 离线校验器</td><td><a href="v2/fixtures.json">docs/protocol/v2/fixtures.json</a> · <a href="v2/validate.py">validate.py</a></td></tr>
+        <tr><td>实机/第三方接入指南 &amp; 兼容矩阵</td><td><a href="../AGENT_INTEGRATION.md">docs/AGENT_INTEGRATION.md</a> · <a href="../COMPATIBILITY.md">docs/COMPATIBILITY.md</a></td></tr>
+        <tr><td>Hub 实现与共享契约库</td><td><code>hub/control.py</code> · <code>hub/contract.py</code> · <code>hub/web.py</code></td></tr>
+        <tr><td>参考模拟机与黑盒验收脚本</td><td><code>sim_uav/sim_uav/agent.py</code> · <code>sim_uav/tools/conformance.py</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+<pre class="code"><span class="c"># 在 drone_server/ 目录下执行全部常用命令：</span>
 
-<span class="c"># C. 黑盒验收任意 agent（在 uav_ws/ 目录下；不启动 Hub，工具自己当假 Hub）</span>
-python3 sim_uav/tools/conformance.py --agent 127.0.0.1:8090 --listen 0.0.0.0:8081</pre>
+<span class="c"># 1. 离线合同自检（249 条向量，零网络依赖）</span>
+python3 docs/protocol/v2/validate.py
+
+<span class="c"># 2. 启动 Hub 控制台（网页 8080 · UDP 8081）</span>
+./scripts/run_hub.sh
+
+<span class="c"># 3. 启动同仓内置模拟无人机（连接本机 Hub）</span>
+PYTHONPATH=sim_uav python3 -m sim_uav --hub-host 127.0.0.1 --hub-port 8081
+
+<span class="c"># 4. 跑完整单元测试（Hub 58 项含跨模组一致 + 闭环）与 sim_uav 101 项</span>
+pytest -v tests
+cd sim_uav &amp;&amp; python3 -m unittest discover -s tests -t .
+
+<span class="c"># 5. 用黑盒假 Hub 验收第三方或机载 PX4 ROS 1 代理（drone_ws）</span>
+python3 sim_uav/tools/conformance.py --agent &lt;机载IP&gt;:8090 --drone-id px4-drone-01 --profile real</pre>
   <footer>
-    UDP Control Protocol v2.1 · 本页是合同的可视化导读，与
-    <code>docs/UDP Control Protocol v2.0.md</code> 冲突时以正文为准。
-    单文件、无外部依赖，可直接用浏览器打开或打印。
+    UDP Control Protocol v2.1 · 单文件可视化图解手册（零外部依赖，支持浏览器交互演示与打印导出） · 冲突时以
+    <code>docs/UDP Control Protocol v2.0.md</code> 与 <code>docs/protocol/v2/message.schema.json</code> 为准。
   </footer>
 </section>
 </main>
 </div>
+
+<script>
+(function () {
+  const PHASE_DATA = {
+    ground: {
+      facts: {
+        age_ms: 0, connected: true, armed: false, in_air: false, landed: true,
+        flight_phase: "ground", armable: true, failsafe: false, mode: "HOLD",
+        relative_altitude_m: 0.02, control: { active: false, ready: false }
+      },
+      title: "地面待机（ground）",
+      rules: [
+        "约束：in_air 禁止为 true（ground 与 in_air=true 互斥）。",
+        "网页状态栏：若 armed=false 显示“待机”，armed=true 显示“已解锁”；飞行阶段栏显示“地面”。",
+        "可执行：arm / disarm / takeoff（armed 后）。"
+      ]
+    },
+    taking_off: {
+      facts: {
+        age_ms: 0, connected: true, armed: true, in_air: false, landed: false,
+        flight_phase: "taking_off", armable: true, failsafe: false, mode: "AUTO_TAKEOFF",
+        relative_altitude_m: 0.85, control: { active: false, ready: false }
+      },
+      title: "起飞过渡（taking_off）",
+      rules: [
+        "来源：sim_uav 模式 AUTO_TAKEOFF / PX4 LandedState.TAKING_OFF。",
+        "说明：过渡态允许 in_air=false 且 landed=false，不与四态矛盾。",
+        "动作：takeoff 在此阶段持续等待，待进入 airborne 并达目标高度后返回 result{success}（B418 最长可至 30 s）。"
+      ]
+    },
+    airborne: {
+      facts: {
+        age_ms: 0, connected: true, armed: true, in_air: true, landed: false,
+        flight_phase: "airborne", armable: true, failsafe: false, mode: "HOLD",
+        relative_altitude_m: 2.52, control: { active: false, ready: true }
+      },
+      title: "空中稳定（airborne）",
+      rules: [
+        "约束：landed 禁止为 true（airborne 与 landed=true 互斥）。",
+        "就绪：当竖直速度保持在 ±0.35 m/s 内满 500 ms 时 control.ready=true。",
+        "可执行：velocity(start)、goto（校验相对高度包络）、land、abort。"
+      ]
+    },
+    landing: {
+      facts: {
+        age_ms: 0, connected: true, armed: true, in_air: false, landed: false,
+        flight_phase: "landing", armable: true, failsafe: false, mode: "AUTO_LAND",
+        relative_altitude_m: 0.42, control: { active: false, ready: false }
+      },
+      title: "降落过渡（landing）",
+      rules: [
+        "痛点解决：PX4 降落末段 in_air 常提前变为 false，v2.1 靠 flight_phase=='landing' 避免误判落地已结束。",
+        "门禁：此期间下发 takeoff 会立即被拒绝（LANDING_IN_PROGRESS）。",
+        "完成条件：必须等待 landed=true 且 flight_phase 离开 landing（转为 ground）才触发 LANDING_COMPLETED。"
+      ]
+    },
+    disconnected: {
+      facts: {
+        age_ms: 0, connected: false, armed: null, in_air: null, landed: null,
+        flight_phase: null, armable: null, failsafe: null, mode: null,
+        relative_altitude_m: null, control: { active: false, ready: false }
+      },
+      title: "飞控断连（connected = false）",
+      rules: [
+        "硬规则 B504：断连时 armed/in_air/landed/armable/failsafe/mode/relative_altitude_m 与 flight_phase 必须全部为 null。",
+        "control 必须为 {active: false, ready: false}，否则 validate.py 在 semantics 层拒绝该报文。",
+        "动作拒绝码：NOT_CONNECTED。"
+      ]
+    }
+  };
+
+  const jsonPre = document.getElementById("phase-json");
+  const descBox = document.getElementById("phase-desc");
+  const phaseBtns = document.querySelectorAll("#phase-buttons .pill-btn");
+
+  function renderPhase(key) {
+    const item = PHASE_DATA[key];
+    if (!item || !jsonPre || !descBox) return;
+    jsonPre.textContent = JSON.stringify({ facts: item.facts }, null, 2);
+    descBox.innerHTML =
+      "<h4>" + item.title + "</h4>" +
+      "<ul style='margin:8px 0 0;padding-left:18px;font-size:.85rem;color:var(--dim)'>" +
+      item.rules.map(function (r) { return "<li>" + r + "</li>"; }).join("") +
+      "</ul>";
+    phaseBtns.forEach(function (b) {
+      b.classList.toggle("active", b.dataset.phase === key);
+    });
+  }
+
+  phaseBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () { renderPhase(btn.dataset.phase); });
+  });
+  renderPhase("ground");
+
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const target = btn.dataset.tab;
+      tabBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      tabPanels.forEach(function (p) { p.classList.toggle("active", p.id === target); });
+    });
+  });
+
+  if ("IntersectionObserver" in window) {
+    const links = Array.from(document.querySelectorAll("#toc a"));
+    const byId = new Map(links.map(function (a) { return [a.getAttribute("href").slice(1), a]; }));
+    const obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          links.forEach(function (a) { a.classList.remove("active"); });
+          const link = byId.get(entry.target.id);
+          if (link) link.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-15% 0px -70% 0px" });
+    document.querySelectorAll("main section[id]").forEach(function (sec) { obs.observe(sec); });
+  }
+})();
+</script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| [V2 协议图解.html](<./V2 协议图解.html>) | 单文件可视化导读：拓扑、会话时序、窗口时间轴、租约状态机、命令生命周期、坐标约定（无外部依赖，浏览器直接打开） |
+| [V2 协议图解.html](<./V2 协议图解.html>) | 单文件交互式手册：拓扑、会话时序、`flight_phase` 演示、`sim_uav` 与 ROS 1 PX4 实战对照（无外部依赖，浏览器直接打开） |
 | [v2/README.md](./v2/README.md) | 三层校验怎么跑、怎么加规则、与实现的关系 |
 | [v2/message.schema.json](./v2/message.schema.json) | Draft 2020-12，12 种报文 |
 | [v2/fixtures.json](./v2/fixtures.json) | 249 条向量（110 合法 / 139 非法），每条标明必须死在哪一层 |

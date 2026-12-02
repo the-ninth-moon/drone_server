@@ -305,7 +305,8 @@ class HubControl:
         capability = record.capabilities.get(action)
         if isinstance(capability, dict):
             timeout_ms = capability.get("timeout_ms")
-            if isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool):
+            if (isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool)
+                    and 1000 <= timeout_ms <= 120000):
                 return timeout_ms / 1000.0
         return DISCRETE_RESULT_TIMEOUT_S
 

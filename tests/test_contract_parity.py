@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 HUB_COPY = Path(__file__).resolve().parents[1] / "hub" / "contract.py"
-SIM_COPY = Path(__file__).resolve().parents[2] / "sim_uav" / "sim_uav" / "contract.py"
+SIM_COPY = Path(__file__).resolve().parents[1] / "sim_uav" / "sim_uav" / "contract.py"
 
 
 def digest(path: Path) -> str:
@@ -19,8 +19,8 @@ def digest(path: Path) -> str:
 
 
 class ContractParity(unittest.TestCase):
-    @unittest.skipUnless(SIM_COPY.exists(), "sibling sim_uav checkout is required")
     def test_hub_and_agent_run_the_same_file(self):
+        self.assertTrue(SIM_COPY.is_file(), f"missing bundled {SIM_COPY}")
         self.assertEqual(digest(HUB_COPY), digest(SIM_COPY),
                          "hub/contract.py must be a verbatim copy of "
                          "sim_uav/sim_uav/contract.py")

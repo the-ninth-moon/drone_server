@@ -393,6 +393,19 @@ class DeclaredTimeouts(unittest.TestCase):
         self.hub.advance(31.0)
         self.assertEqual(pending.result["code"], "RESULT_UNKNOWN")
 
+    def test_out_of_bounds_vendor_timeout_falls_back_to_default(self):
+        self.hub.feed("hello", hello_data(capabilities=capabilities_with(**{
+            "x-fast": {"timeout_ms": 1},
+            "x-huge": {"timeout_ms": 999999},
+        })))
+        self.hub.feed("window", {"window_id": contract.new_uuid(), "valid_for_ms": 300})
+        self.hub.acquire()
+        fast = self.hub.control.command("op-1", DRONE, "x-fast", {})
+        self.hub.advance(1.0)
+        self.assertIsNone(fast.result)
+        self.hub.advance(7.5)
+        self.assertEqual(fast.result["code"], "RESULT_UNKNOWN")
+
     def test_undeclared_action_still_uses_eight_seconds(self):
         pending = self.hub.control.command("op-1", DRONE, "arm")
         self.hub.advance(8.5)

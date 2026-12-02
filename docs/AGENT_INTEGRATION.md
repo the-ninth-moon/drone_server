@@ -164,9 +164,9 @@ python3 docs/protocol/v2/validate.py --case <你的用例>
 # 2) 动态：黑盒 12 场景
 python3 sim_uav/tools/conformance.py --agent <IP>:8090 --drone-id <你的 drone_id>
 
-# 3) 联调：真 Hub + 真网页
-./scripts/run_hub.sh                      # drone_server 仓库
-python3 -m sim_uav --hub-host <Hub IP>    # 先拿模拟机验一遍链路，再换你的 agent
+# 3) 联调：真 Hub + 真网页（均在 drone_server/ 目录下）
+./scripts/run_hub.sh
+PYTHONPATH=sim_uav python3 -m sim_uav --hub-host <Hub IP>    # 先拿模拟机验一遍链路，再换你的 agent
 ```
 
 12 个场景覆盖：握手、无租约、过期窗口、重复请求、id 冲突、7 个动作成功路径、goto 任务进度、abort、租约到期归零、超限不裁剪、重连、`x-` 扩展。

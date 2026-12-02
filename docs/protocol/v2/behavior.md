@@ -1,6 +1,6 @@
 # UDP Control Protocol v2.1 — 行为规则
 
-本文是 v2.0 合同的**第二半**。`message.schema.json` 只管"报文长什么样"，本文管"报文之间按什么顺序、在什么时限内、出故障时怎么办"。schema 无法表达的一切规则都在这里，每条都有稳定 ID（`B` 编号），一致性验收脚本按 ID 引用。
+本文是 v2.1 合同的**第二半**。`message.schema.json` 只管"报文长什么样"，本文管"报文之间按什么顺序、在什么时限内、出故障时怎么办"。schema 无法表达的一切规则都在这里，每条都有稳定 ID（`B` 编号），一致性验收脚本按 ID 引用。
 
 规范性语言：**必须 / 禁止**是强制要求；**建议**是实现自由。凡是没能写成可自动判定的规则，都不许进本文。
 
@@ -68,7 +68,7 @@
 - **B401** 去重键 = 发送方 `session_id` + `data.id`。同键**同内容**重发 → 必须返回缓存过的 `ack`（若已发过）与 `result`（若已产生），**禁止重复执行**。
 - **B402** 同键**不同内容** → `REQUEST_CONFLICT`，禁止执行。
 - **B403** 去重缓存必须保留 ≥256 条且 ≥60 s；其中至少 16 条额度预留给 `abort` / `land` / `velocity(stop)`，不得被普通命令挤占。
-- **B404** H 在未收到 `ack` 或 `result` 前，必须每 75 ms 重发同一报文，最多 4 次；仍未收到则停止重发，改为等待 `result`（discrete 至 8 s）。
+- **B404** H 在未收到 `ack` 或 `result` 前，必须每 75 ms 重发同一报文，最多 4 次；仍未收到则停止重发，改为等待 `result`（discrete 至该动作声明的 `timeout_ms`，默认 8 s，见 B418）。
 - **B405** `kind=discrete` 的 `result` 必须在 `ack` 后 **该动作声明的 `timeout_ms`** 内到达（未声明 `capabilities.<action>.timeout_ms` 时默认 `8000 ms`，见 B418）；超时后 H 必须把它记为 `RESULT_UNKNOWN`（本地判断），并**禁止**用新序列号自动重试。
 - **B406** A 自己在**该动作声明的 `timeout_ms`** 内（默认 `8000 ms`）无法判定结果时，也必须回 `result{status:"unknown", code:"RESULT_UNKNOWN"}`。禁止沉默——沉默比"未知"更危险。
 - **B407** `ack` 只表示"已受理，别重传"。**拒绝不发 ack**，直接发 `result{status:"rejected"}`；H 收到 `result` 即视为已确认，停止重传。

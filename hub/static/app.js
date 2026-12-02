@@ -173,12 +173,28 @@
     }
   }
 
+  // v2.1: prefer the four-state flight_phase; fall back to the v2.0 booleans
+  // so a not-yet-upgraded agent still renders correctly.
+  const PHASE_TEXT = {ground: "地面", taking_off: "起飞中", airborne: "空中", landing: "降落中"};
+  function flightPhaseText(facts) {
+    const phase = facts.flight_phase;
+    if (typeof phase === "string" && PHASE_TEXT[phase]) return PHASE_TEXT[phase];
+    return "";
+  }
+  function statusText(facts) {
+    if (facts.connected === false) return "未连接";
+    const phase = flightPhaseText(facts);
+    if (phase) return phase;
+    return facts.in_air ? "飞行中" : facts.armed ? "已解锁" : "待机";
+  }
+
   function fillInfo(drone) {
     const facts = factsOf(drone), pose = poseOf(drone), battery = batteryOf(drone), gps = gpsOf(drone);
     const enu = pose.position_enu_m;
     const fix = gps ? `fix ${gps.fix_type ?? "?"} · ${gps.satellites ?? "?"} 星` : "--";
     const values = {
-      status: facts.connected === false ? "未连接" : facts.armed ? (facts.in_air ? "飞行中" : "已解锁") : "待机",
+      status: statusText(facts),
+      phase: flightPhaseText(facts) || (drone && !drone.stale?.facts ? "未上报" : "--"),
       flight_mode: facts.mode || "--",
       altitude: drone?.stale?.facts ? "过期" : fmt(facts.relative_altitude_m, " m"),
       control: drone ? (drone.lease_active ? "lease 就绪" : drone.operator_id ? "正在获取 lease" : "未取得") : "--",

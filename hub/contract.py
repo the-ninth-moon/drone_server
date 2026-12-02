@@ -1,4 +1,9 @@
-"""UDP Control Protocol v2.0 — shared, dependency-free contract implementation.
+"""UDP Control Protocol v2.1 — shared, dependency-free contract implementation.
+
+Wire version stays **2**: v2.1 is additive, so a v2.0 peer that omits the new
+optional fields (`capabilities.<action>.timeout_ms`,
+`capabilities.goto.relative_altitude_m`, `state.facts.flight_phase`, `x-`
+actions/events/report groups) validates and behaves exactly as before.
 
 This module is the **single executable truth** of the contract and is shared
 verbatim by the reference vehicle agent (`sim_uav`) and the Hub
@@ -78,13 +83,30 @@ MAX_AGE_MS = {
 # behavior.md B504: these facts must be null whenever the agent cannot vouch.
 UNKNOWN_WHEN_DISCONNECTED = (
     "armed", "in_air", "landed", "armable", "failsafe", "mode",
-    "relative_altitude_m",
+    "relative_altitude_m", "flight_phase",
 )
 SUCCESS_ONLY_CODES = frozenset(("ACCEPTED", "ALREADY_SATISFIED"))
 
 _UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$")
 _DRONE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+# v2.1 vendor namespace (must match message.schema.json exactly).
+_X_ACTION = re.compile(r"^x-[a-z0-9][a-z0-9._-]{0,31}$")
+_X_EVENT_CODE = re.compile(r"^x-[A-Z0-9][A-Z0-9_]{0,61}$")
+_X_REPORT_GROUP = re.compile(r"^x-[a-z0-9][a-z0-9._-]{0,31}$")
+FLIGHT_PHASES = ("ground", "taking_off", "airborne", "landing", None)
+
+
+def is_x_action(value) -> bool:
+    return isinstance(value, str) and bool(_X_ACTION.match(value))
+
+
+def is_x_event_code(value) -> bool:
+    return isinstance(value, str) and bool(_X_EVENT_CODE.match(value))
+
+
+def is_x_report_group(value) -> bool:
+    return isinstance(value, str) and bool(_X_REPORT_GROUP.match(value))
 
 
 class ContractError(ValueError):
@@ -169,7 +191,8 @@ def _check_integer(value, where, minimum=None, maximum=None):
 
 def _check_enum(value, allowed, where):
     if value not in allowed:
-        _schema("%s must be one of %s" % (where, ", ".join(allowed)))
+        _schema("%s must be one of %s"
+                % (where, ", ".join(str(item) for item in allowed)))
     return value
 
 
@@ -206,6 +229,15 @@ def _nullable(value, checker, where, *args):
 # ------------------------------------------------------------------- messages
 
 
+def _check_altitude_span(value, where):
+    """``{min, max}`` relative-altitude envelope, shared by takeoff and goto."""
+    span = _check_object(value, where)
+    _require(span, ("min", "max"), where)
+    _check_number(span["min"], where + ".min", 0.1, 120)
+    _check_number(span["max"], where + ".max", 0.1, 120)
+    return span
+
+
 def _check_hello(data):
     _check_object(data, "data")
     _require(data, ("role", "vehicle", "hostname", "capabilities", "reports",
@@ -231,13 +263,14 @@ def _check_hello(data):
         where = "hello.capabilities." + key
         if key in ("arm", "disarm", "land", "abort"):
             _check_object(value, where)
+            # v2.1 (B418): optional per-action result deadline.
+            _check_optional(value, "timeout_ms", _check_integer, where, 1000, 120000)
         elif key == "takeoff":
             _check_object(value, where)
             _require(value, ("relative_altitude_m",), where)
-            span = _check_object(value["relative_altitude_m"], where + ".relative_altitude_m")
-            _require(span, ("min", "max"), where + ".relative_altitude_m")
-            _check_number(span["min"], where + ".relative_altitude_m.min", 0.1, 120)
-            _check_number(span["max"], where + ".relative_altitude_m.max", 0.1, 120)
+            _check_altitude_span(value["relative_altitude_m"],
+                                 where + ".relative_altitude_m")
+            _check_optional(value, "timeout_ms", _check_integer, where, 1000, 120000)
         elif key == "velocity":
             _check_object(value, where)
             _require(value, ("max_forward_m_s", "max_right_m_s", "max_up_m_s",
@@ -246,6 +279,7 @@ def _check_hello(data):
                 _check_number(value[axis], where + "." + axis, exclusive_minimum=0, maximum=30)
             _check_number(value["max_yaw_rate_deg_s"], where + ".max_yaw_rate_deg_s",
                           exclusive_minimum=0, maximum=360)
+            _check_optional(value, "timeout_ms", _check_integer, where, 1000, 120000)
         elif key == "goto":
             _check_object(value, where)
             _require(value, ("frames", "max_distance_m", "max_speed_m_s",
@@ -263,6 +297,8 @@ def _check_hello(data):
                           exclusive_minimum=0, maximum=50)
             _check_number(value["acceptance_radius_m"], where + ".acceptance_radius_m",
                           exclusive_minimum=0, maximum=100)
+            # v2.1: optional target-altitude envelope for goto.
+            _check_optional(value, "relative_altitude_m", _check_altitude_span, where)
     if "abort" not in capabilities:
         _schema("hello.capabilities.abort is required")
 
@@ -270,7 +306,12 @@ def _check_hello(data):
     if len(reports) < 2:
         _schema("hello.reports must list at least two groups")
     for group in reports:
-        _check_enum(group, REPORTS, "hello.reports[]")
+        if group in REPORTS:
+            continue
+        if isinstance(group, str) and _X_REPORT_GROUP.match(group):
+            continue
+        _schema("hello.reports[] must be a core group or match %s"
+                % _X_REPORT_GROUP.pattern)
     if len(set(reports)) != len(reports):
         _schema("hello.reports must be unique")
 
@@ -367,11 +408,19 @@ def _check_command(data):
     _check_uuid(data["window_id"], "command.window_id")
     _check_uuid(data["lease_id"], "command.lease_id")
     kind = _check_enum(data["kind"], ("discrete", "task"), "command.kind")
-    action = _check_enum(data["action"], ACTIONS, "command.action")
-    _check_params(action, data["params"], "command")
-    expected = "task" if action == "goto" else "discrete"
-    if kind != expected:
-        _schema("command.kind must be %r for action %r" % (expected, action))
+    action = data["action"]
+    if action in ACTIONS:
+        _check_params(action, data["params"], "command")
+        expected = "task" if action == "goto" else "discrete"
+        if kind != expected:
+            _schema("command.kind must be %r for action %r" % (expected, action))
+    elif is_x_action(action):
+        # v2.1: vendor actions carry arbitrary params and either kind; the
+        # capability declaration decides what they mean.
+        _check_object(data["params"], "command.params")
+    else:
+        _schema("command.action must be a core action or match %s"
+                % _X_ACTION.pattern)
 
 
 def _check_ack(data):
@@ -427,6 +476,9 @@ def _check_facts(data):
         _nullable(data[key], _check_boolean, where + "." + key)
     _nullable(data["mode"], _check_string, where + ".mode", 1, 64)
     _nullable(data["relative_altitude_m"], _check_number, where + ".relative_altitude_m")
+    if "flight_phase" in data:
+        # v2.1: four-state landing detection straight from the autopilot.
+        _check_enum(data["flight_phase"], FLIGHT_PHASES, where + ".flight_phase")
     control = _check_object(data["control"], where + ".control")
     _require(control, ("active", "ready"), where + ".control")
     _check_boolean(control["active"], where + ".control.active")
@@ -501,7 +553,9 @@ def _check_task(data):
     _check_age(data, where)
     _require(data, ("id", "action", "phase", "percent", "started_at_ms"), where)
     _check_request_id(data["id"], where + ".id")
-    _check_enum(data["action"], ("goto",), where + ".action")
+    action = data["action"]
+    if action != "goto" and not is_x_action(action):
+        _schema(where + ".action must be 'goto' or match %s" % _X_ACTION.pattern)
     _check_enum(data["phase"], PHASES, where + ".phase")
     _check_number(data["percent"], where + ".percent", 0, 100)
     _check_integer(data["started_at_ms"], where + ".started_at_ms", 0, MAX_TIMESTAMP)
@@ -532,7 +586,10 @@ def _check_event(data):
     _check_object(data, "data")
     _require(data, ("id", "code", "severity", "at_ms"), "event")
     _check_request_id(data["id"], "event.id")
-    _check_enum(data["code"], EVENT_CODES, "event.code")
+    code = data["code"]
+    if code not in EVENT_CODES and not is_x_event_code(code):
+        _schema("event.code must be a core code or match %s"
+                % _X_EVENT_CODE.pattern)
     _check_enum(data["severity"], SEVERITIES, "event.severity")
     _check_integer(data["at_ms"], "event.at_ms", 0, MAX_TIMESTAMP)
     _check_optional(data, "task_id", _check_request_id, "event")
@@ -605,9 +662,14 @@ def check_semantics(message):
                 raise SemanticError(
                     "takeoff.relative_altitude_m min must be below max")
         goto = data["capabilities"].get("goto")
-        if goto is not None and goto["acceptance_radius_m"] >= goto["max_distance_m"]:
-            raise SemanticError(
-                "goto.acceptance_radius_m must be below max_distance_m")
+        if goto is not None:
+            if goto["acceptance_radius_m"] >= goto["max_distance_m"]:
+                raise SemanticError(
+                    "goto.acceptance_radius_m must be below max_distance_m")
+            span = goto.get("relative_altitude_m")
+            if span is not None and span["min"] >= span["max"]:
+                raise SemanticError(
+                    "goto.relative_altitude_m min must be below max")
 
     elif kind == "state":
         for group, ceiling in MAX_AGE_MS.items():
@@ -620,7 +682,7 @@ def check_semantics(message):
         facts = data["facts"]
         if facts["connected"] is False:
             asserted = [key for key in UNKNOWN_WHEN_DISCONNECTED
-                        if facts[key] is not None]
+                        if facts.get(key) is not None]
             if asserted:
                 raise SemanticError(
                     "disconnected agent asserts unknown facts: %s"
@@ -629,6 +691,11 @@ def check_semantics(message):
                 raise SemanticError("disconnected agent claims control readiness")
         elif facts["control"]["active"] and not facts["control"]["ready"]:
             raise SemanticError("control.active requires control.ready")
+        phase = facts.get("flight_phase")
+        if phase == "ground" and facts["in_air"] is True:
+            raise SemanticError("flight_phase ground contradicts in_air true")
+        if phase == "airborne" and facts["landed"] is True:
+            raise SemanticError("flight_phase airborne contradicts landed true")
         task = data.get("task")
         if task is not None and task["percent"] >= 100 and task["phase"] != "finishing":
             raise SemanticError("task at 100 percent must be in the finishing phase")

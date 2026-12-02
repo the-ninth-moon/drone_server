@@ -13,7 +13,7 @@ LOGGER = logging.getLogger("hub")
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="hub", description="UDP Control Protocol v2.0 hub (headless)")
+    parser = argparse.ArgumentParser(prog="hub", description="UDP Control Protocol v2.1 hub (headless)")
     parser.add_argument("--host", default="0.0.0.0", help="bind address")
     parser.add_argument("--port", type=int, default=8081, help="UDP port (default 8081)")
     parser.add_argument("--log-level", default="INFO",

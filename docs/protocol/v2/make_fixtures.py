@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate fixtures.json for UDP Control Protocol v2.0.
+"""Generate fixtures.json for UDP Control Protocol v2.1.
 
 Run: python3 docs/protocol/v2/make_fixtures.py
 Then: python3 docs/protocol/v2/validate.py
@@ -322,6 +322,31 @@ STATE_IDLE = agent(
     3,
 )
 
+STATE_LOST = agent(
+    "state",
+    {
+        "facts": {
+            "age_ms": 900,
+            "connected": False,
+            "armed": None,
+            "in_air": None,
+            "landed": None,
+            "armable": None,
+            "failsafe": None,
+            "mode": None,
+            "relative_altitude_m": None,
+            "control": {"active": False, "ready": False},
+        },
+        "pose": {
+            "age_ms": 900,
+            "heading_deg": None,
+            "position_enu_m": None,
+            "velocity_enu_m_s": None,
+        },
+    },
+    70,
+)
+
 EVENT = agent(
     "event",
     {
@@ -376,6 +401,14 @@ def apply(message, op):
 
 def set_(path, value):
     return ("set", path, value)
+
+
+def with_ops(base, *ops):
+    """Return a mutated copy of ``base`` (for valid vectors that need a tweak)."""
+    message = copy.deepcopy(base)
+    for op in ops:
+        apply(message, op)
+    return message
 
 
 def del_(path):
@@ -729,8 +762,79 @@ bad("error_missing_message", ERROR, "schema", del_("data.message"))
 
 bad("bye_unknown_reason", BYE, "schema", set_("data.reason", "reboot"))
 
+# ------------------------------------------------------------- v2.1 additions
+# Everything below is additive: no v2.0 vector changed verdict or layer.
+
+# 变更 1：离散动作按能力声明超时上限（B418）
+ok("hello_timeout_takeoff",
+   with_ops(HELLO, set_("data.capabilities.takeoff.timeout_ms", 30000)))
+
+_TIMEOUT_HELLO = copy.deepcopy(HELLO)
+for _action, _value in (("arm", 1000), ("disarm", 6000), ("takeoff", 30000),
+                        ("land", 120000), ("velocity", 5000), ("abort", 1000)):
+    _TIMEOUT_HELLO["data"]["capabilities"][_action]["timeout_ms"] = _value
+ok("hello_timeout_all_six_actions", _TIMEOUT_HELLO)
+
+bad("hello_timeout_below_minimum", HELLO, "schema",
+    set_("data.capabilities.takeoff.timeout_ms", 999))
+bad("hello_timeout_above_maximum", HELLO, "schema",
+    set_("data.capabilities.land.timeout_ms", 120001))
+bad("hello_timeout_fractional", HELLO, "schema",
+    set_("data.capabilities.arm.timeout_ms", 5000.5))
+
+# 变更 2：x- 命名空间全链路（B419 + B704 澄清）
+ok("command_x_action_discrete",
+   command("c-x01", "x-gimbal-tilt", {"angle_deg": -15.0}, "discrete"))
+ok("command_x_action_task",
+   command("c-x02", "x-survey", {"radius_m": 5.0}, "task"))
+ok("state_task_x_action",
+   with_ops(STATE_AIR, set_("data.task.action", "x-survey")))
+ok("event_x_code",
+   agent("event", {"id": "e-x1", "code": "x-GIMBAL_LOCKED",
+                   "severity": "info", "at_ms": TS}, 71))
+_XREPORT_HELLO = copy.deepcopy(HELLO)
+_XREPORT_HELLO["data"]["reports"] = ["facts", "pose", "battery", "gps", "x-gimbal"]
+ok("hello_x_report_group", _XREPORT_HELLO)
+
+bad("command_x_action_bad_case", CMD_ARM, "schema",
+    set_("data.action", "x-BadCase"))
+bad("command_action_undeclared_word", CMD_ARM, "schema",
+    set_("data.action", "unknown_action"))
+bad("event_x_code_lowercase", EVENT, "schema", set_("data.code", "x-lower"))
+bad("state_task_core_action", STATE_AIR, "schema",
+    set_("data.task.action", "takeoff"))
+
+# 变更 3：goto 高度安全包络
+_GOTO_ENVELOPE = copy.deepcopy(HELLO)
+_GOTO_ENVELOPE["data"]["capabilities"]["goto"]["relative_altitude_m"] = {
+    "min": 1.0, "max": 50.0}
+ok("hello_goto_altitude_envelope", _GOTO_ENVELOPE)
+bad("hello_goto_altitude_below_schema", HELLO, "schema",
+    set_("data.capabilities.goto.relative_altitude_m", {"min": 0.05, "max": 50.0}))
+bad("hello_goto_altitude_above_schema", HELLO, "schema",
+    set_("data.capabilities.goto.relative_altitude_m", {"min": 1.0, "max": 150.0}))
+bad("hello_goto_altitude_inverted", HELLO, "semantics",
+    set_("data.capabilities.goto.relative_altitude_m", {"min": 20.0, "max": 10.0}))
+
+# 变更 4：state.facts.flight_phase
+for _phase, _base in (("ground", STATE_IDLE), ("taking_off", STATE_AIR),
+                      ("airborne", STATE_AIR), ("landing", STATE_AIR)):
+    ok("state_flight_phase_%s" % _phase,
+       with_ops(_base, set_("data.facts.flight_phase", _phase)))
+ok("state_flight_phase_null",
+   with_ops(STATE_AIR, set_("data.facts.flight_phase", None)))
+
+bad("state_flight_phase_unknown_value", STATE_AIR, "schema",
+    set_("data.facts.flight_phase", "hovering"))
+bad("state_flight_phase_on_disconnected", STATE_LOST, "semantics",
+    set_("data.facts.flight_phase", "ground"))
+bad("state_flight_phase_ground_but_in_air", STATE_AIR, "semantics",
+    set_("data.facts.flight_phase", "ground"))
+bad("state_flight_phase_airborne_but_landed", STATE_IDLE, "semantics",
+    set_("data.facts.flight_phase", "airborne"))
+
 document = {
-    "contract": "udp-control-protocol-v2.0",
+    "contract": "udp-control-protocol-v2.1",
     "wire_version": 2,
     "generated_by": "make_fixtures.py",
     "layers": {

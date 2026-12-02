@@ -1,4 +1,4 @@
-"""LAN control hub for UDP Control Protocol v2.0.
+"""LAN control hub for UDP Control Protocol v2.1 (wire version 2).
 
 The package exposes three layers:
 

@@ -109,7 +109,12 @@ def _handle_browser_request(runtime: HubRuntime, operator_id: str, request: dict
             params = {}
         if not isinstance(params, dict):
             raise ControlError("BAD_PARAMS")
-        pending = runtime.control.command(operator_id, drone_id, action, params)
+        # v2.1: vendor actions may choose their lifecycle; core actions ignore it.
+        kind = request.get("kind")
+        if kind is not None and kind not in ("discrete", "task"):
+            raise ControlError("BAD_PARAMS")
+        pending = runtime.control.command(operator_id, drone_id, action, params,
+                                          kind=kind)
         return {"type": "pending", "op": operation, "id": pending.request_id,
                 "action": action}
 

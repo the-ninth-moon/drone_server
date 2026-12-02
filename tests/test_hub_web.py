@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from hub import contract
 from hub.control import ControlError
 from hub.runtime import HubRuntime
 from hub.web import _handle_browser_request, create_app
@@ -106,11 +107,41 @@ class Websocket(unittest.TestCase):
                 self.assertEqual(error, {"type": "error", "code": "DRONE_OFFLINE"})
 
 
+class VendorCommandsOverWebSocket(unittest.TestCase):
+    """v2.1: a declared x- action travels through the same operator endpoint."""
+
+    def setUp(self):
+        from tests.test_hub_control import capabilities_with, hello_data, state_data
+        self.hub = Harness()
+        self.hub.feed("hello", hello_data(
+            capabilities=capabilities_with(**{"x-gimbal": {}})))
+        self.hub.feed("window", {"window_id": contract.new_uuid(), "valid_for_ms": 300})
+        self.hub.feed("state", state_data())
+        self.hub.acquire("web-1")
+        self.runtime = HubRuntime("127.0.0.1", 0)
+        self.runtime.control = self.hub.control
+
+    def test_kind_is_forwarded_for_vendor_actions(self):
+        response = _handle_browser_request(self.runtime, "web-1", {
+            "op": "command", "drone_id": DRONE, "action": "x-gimbal",
+            "params": {"pitch_deg": -5.0}, "kind": "task"})
+        self.assertEqual(response["type"], "pending")
+        self.assertEqual(response["action"], "x-gimbal")
+        self.assertEqual(self.hub.last("command")["data"]["kind"], "task")
+
+    def test_unknown_kind_is_rejected(self):
+        with self.assertRaises(ControlError) as caught:
+            _handle_browser_request(self.runtime, "web-1", {
+                "op": "command", "drone_id": DRONE, "action": "x-gimbal",
+                "params": {}, "kind": "stream"})
+        self.assertEqual(str(caught.exception), "BAD_PARAMS")
+
+
 class ServedAssets(unittest.TestCase):
     def test_dashboard_is_v2(self):
         index = (STATIC / "index.html").read_text(encoding="utf-8")
         app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-        self.assertIn("UDP CONTROL PROTOCOL V2.0", index)
+        self.assertIn("UDP CONTROL PROTOCOL V2.1", index)
         self.assertIn("任务 · GOTO", index)
         self.assertIn('id="abort"', index)
         self.assertIn("yaw_rate_deg_s", index)

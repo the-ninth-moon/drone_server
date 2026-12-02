@@ -361,7 +361,27 @@
         "TASK_TIMEOUT"
       ]
     },
-    "event_code": {
+    "core_action": {
+      "enum": [
+        "arm",
+        "disarm",
+        "takeoff",
+        "land",
+        "velocity",
+        "goto",
+        "abort"
+      ]
+    },
+    "x_action": {
+      "type": "string",
+      "pattern": "^x-[a-z0-9][a-z0-9._-]{0,31}$"
+    },
+    "action_timeout_ms": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 120000
+    },
+    "core_event_code": {
       "enum": [
         "HELLO_ACCEPTED",
         "LINK_LOST",
@@ -384,6 +404,35 @@
         "GPS_DEGRADED",
         "GPS_RESTORED",
         "CONTROL_OVERRUN"
+      ]
+    },
+    "x_event_code": {
+      "type": "string",
+      "pattern": "^x-[A-Z0-9][A-Z0-9_]{0,61}$"
+    },
+    "core_report_group": {
+      "enum": [
+        "facts",
+        "pose",
+        "battery",
+        "gps",
+        "home",
+        "task",
+        "link"
+      ]
+    },
+    "x_report_group": {
+      "type": "string",
+      "pattern": "^x-[a-z0-9][a-z0-9._-]{0,31}$"
+    },
+    "event_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/core_event_code"
+        },
+        {
+          "$ref": "#/$defs/x_event_code"
+        }
       ]
     },
     "hello": {
@@ -430,14 +479,13 @@
           "minItems": 2,
           "uniqueItems": true,
           "items": {
-            "enum": [
-              "facts",
-              "pose",
-              "battery",
-              "gps",
-              "home",
-              "task",
-              "link"
+            "anyOf": [
+              {
+                "$ref": "#/$defs/core_report_group"
+              },
+              {
+                "$ref": "#/$defs/x_report_group"
+              }
             ]
           }
         },
@@ -487,10 +535,20 @@
       "minProperties": 1,
       "properties": {
         "arm": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
+            }
+          }
         },
         "disarm": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
+            }
+          }
         },
         "takeoff": {
           "type": "object",
@@ -514,6 +572,9 @@
                 "max"
               ],
               "additionalProperties": true
+            },
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
             }
           },
           "required": [
@@ -522,7 +583,12 @@
           "additionalProperties": true
         },
         "land": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
+            }
+          }
         },
         "velocity": {
           "type": "object",
@@ -546,6 +612,9 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 360
+            },
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
             }
           },
           "required": [
@@ -584,6 +653,26 @@
               "type": "number",
               "exclusiveMinimum": 0,
               "maximum": 100
+            },
+            "relative_altitude_m": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 120
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 120
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": true
             }
           },
           "required": [
@@ -595,7 +684,12 @@
           "additionalProperties": true
         },
         "abort": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "timeout_ms": {
+              "$ref": "#/$defs/action_timeout_ms"
+            }
+          }
         }
       },
       "patternProperties": {
@@ -770,14 +864,13 @@
           ]
         },
         "action": {
-          "enum": [
-            "arm",
-            "disarm",
-            "takeoff",
-            "land",
-            "velocity",
-            "goto",
-            "abort"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/core_action"
+            },
+            {
+              "$ref": "#/$defs/x_action"
+            }
           ]
         },
         "params": {
@@ -1229,6 +1322,15 @@
         "connected": {
           "type": "boolean"
         },
+        "flight_phase": {
+          "enum": [
+            "ground",
+            "taking_off",
+            "airborne",
+            "landing",
+            null
+          ]
+        },
         "armed": {
           "type": [
             "boolean",
@@ -1549,7 +1651,16 @@
           "$ref": "#/$defs/request_id"
         },
         "action": {
-          "const": "goto"
+          "anyOf": [
+            {
+              "enum": [
+                "goto"
+              ]
+            },
+            {
+              "$ref": "#/$defs/x_action"
+            }
+          ]
         },
         "phase": {
           "enum": [

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+
 import unittest
 
 from hub import contract
@@ -354,6 +356,153 @@ class Staleness(unittest.TestCase):
         snapshot = hub.snapshot()
         self.assertTrue(snapshot["task_stale"])
         self.assertIsNone(pending.result)
+
+
+# ---------------------------------------------------------------- v2.1 additions
+
+
+def capabilities_with(**overrides):
+    capabilities = copy.deepcopy(CAPABILITIES)
+    for action, value in overrides.items():
+        capabilities[action] = value
+    return capabilities
+
+
+class DeclaredTimeouts(unittest.TestCase):
+    """B418: the agent's declared timeout_ms wins over the 8 s default."""
+
+    def setUp(self):
+        self.hub = Harness()
+        capabilities = capabilities_with(takeoff={
+            "relative_altitude_m": {"min": 0.5, "max": 20.0},
+            "timeout_ms": 30000})
+        self.hub.feed("hello", hello_data(capabilities=capabilities))
+        self.hub.feed("window", {"window_id": contract.new_uuid(), "valid_for_ms": 300})
+        self.hub.feed("state", state_data())
+        self.hub.acquire()
+
+    def test_hub_keeps_waiting_past_the_default(self):
+        pending = self.hub.control.command("op-1", DRONE, "takeoff",
+                                           {"relative_altitude_m": 2.0})
+        self.hub.advance(10.0)
+        self.assertIsNone(pending.result, "8 s default must not cut a 30 s action")
+
+    def test_hub_gives_up_at_the_declared_timeout(self):
+        pending = self.hub.control.command("op-1", DRONE, "takeoff",
+                                           {"relative_altitude_m": 2.0})
+        self.hub.advance(31.0)
+        self.assertEqual(pending.result["code"], "RESULT_UNKNOWN")
+
+    def test_undeclared_action_still_uses_eight_seconds(self):
+        pending = self.hub.control.command("op-1", DRONE, "arm")
+        self.hub.advance(8.5)
+        self.assertEqual(pending.result["code"], "RESULT_UNKNOWN")
+
+
+class VendorCommands(unittest.TestCase):
+    def setUp(self):
+        self.hub = Harness()
+        capabilities = capabilities_with(**{"x-gimbal": {"timeout_ms": 5000}})
+        self.hub.feed("hello", hello_data(capabilities=capabilities))
+        self.hub.feed("window", {"window_id": contract.new_uuid(), "valid_for_ms": 300})
+        self.hub.feed("state", state_data())
+        self.hub.acquire()
+
+    def test_declared_vendor_action_is_sent_with_its_kind(self):
+        pending = self.hub.control.command("op-1", DRONE, "x-gimbal",
+                                           {"pitch_deg": -10.0}, kind="task")
+        message = self.hub.last("command")
+        self.assertEqual(message["data"]["action"], "x-gimbal")
+        self.assertEqual(message["data"]["kind"], "task")
+        self.assertEqual(pending.kind, "task")
+
+    def test_vendor_action_defaults_to_discrete(self):
+        self.hub.control.command("op-1", DRONE, "x-gimbal", {"pitch_deg": 0.0})
+        self.assertEqual(self.hub.last("command")["data"]["kind"], "discrete")
+
+    def test_undeclared_vendor_action_is_refused(self):
+        with self.assertRaises(ControlError) as caught:
+            self.hub.control.command("op-1", DRONE, "x-undeclared", {})
+        self.assertEqual(str(caught.exception), "UNSUPPORTED_ACTION")
+
+    def test_vendor_event_reaches_the_snapshot(self):
+        self.hub.feed("event", {"id": "e-x1", "code": "x-GIMBAL_LOCKED",
+                                "severity": "info", "at_ms": int(self.hub.now * 1000)})
+        events = self.hub.snapshot()["events"]
+        self.assertIn("x-GIMBAL_LOCKED", [event["code"] for event in events])
+
+    def test_vendor_state_group_passes_through(self):
+        state = state_data()
+        state["x-gimbal"] = {"pitch_deg": -12.0}
+        self.hub.feed("state", state)
+        self.assertEqual(self.hub.snapshot()["state"]["x-gimbal"]["pitch_deg"], -12.0)
+
+
+class GotoAltitudeEnvelope(unittest.TestCase):
+    def setUp(self):
+        self.hub = Harness()
+        goto = {
+            "frames": ["wgs84", "enu"], "max_distance_m": 500.0,
+            "max_speed_m_s": 5.0, "acceptance_radius_m": 1.0,
+            "relative_altitude_m": {"min": 1.0, "max": 50.0},
+        }
+        self.hub.feed("hello", hello_data(capabilities=capabilities_with(goto=goto)))
+        self.hub.feed("window", {"window_id": contract.new_uuid(), "valid_for_ms": 300})
+        self.hub.feed("state", state_data())
+        self.hub.acquire()
+
+    def test_altitude_above_envelope_is_refused_locally(self):
+        with self.assertRaises(ControlError) as caught:
+            self.hub.control.command("op-1", DRONE, "goto", {
+                "position": {"frame": "enu", "east_m": 2.0, "north_m": 0.0,
+                             "up_m": 60.0}})
+        self.assertEqual(str(caught.exception), "OUT_OF_RANGE")
+
+    def test_altitude_inside_envelope_is_sent(self):
+        pending = self.hub.control.command("op-1", DRONE, "goto", {
+            "position": {"frame": "enu", "east_m": 2.0, "north_m": 0.0, "up_m": 3.0}})
+        self.assertEqual(pending.kind, "task")
+
+
+class FlightPhasePassthrough(unittest.TestCase):
+    def test_phase_is_exposed_in_the_snapshot(self):
+        hub = Harness()
+        hub.connect()
+        state = state_data()
+        state["facts"]["flight_phase"] = "taking_off"
+        hub.feed("state", state)
+        facts = hub.snapshot()["state"]["facts"]
+        self.assertEqual(facts["flight_phase"], "taking_off")
+
+
+class BackwardCompatibility(unittest.TestCase):
+    """A v2.0 agent sends none of the v2.1 fields and must keep working."""
+
+    def test_v2_0_hello_and_state_are_accepted(self):
+        hub = Harness()
+        hub.connect()
+        snapshot = hub.snapshot()
+        self.assertEqual(snapshot["capabilities"]["takeoff"],
+                         {"relative_altitude_m": {"min": 0.5, "max": 20.0}})
+        self.assertNotIn("flight_phase", snapshot["state"]["facts"])
+
+    def test_v2_0_command_still_uses_the_eight_second_deadline(self):
+        hub = Harness()
+        hub.connect()
+        hub.acquire()
+        pending = hub.control.command("op-1", DRONE, "takeoff",
+                                      {"relative_altitude_m": 2.0})
+        hub.advance(8.5)
+        self.assertEqual(pending.result["code"], "RESULT_UNKNOWN")
+
+    def test_v2_0_agent_does_not_get_goto_altitude_guard(self):
+        hub = Harness()
+        hub.connect()
+        hub.acquire()
+        pending = hub.control.command("op-1", DRONE, "goto", {
+            "position": {"frame": "enu", "east_m": 2.0, "north_m": 0.0,
+                         "up_m": 900.0}})
+        self.assertEqual(pending.kind, "task")
 
 
 if __name__ == "__main__":

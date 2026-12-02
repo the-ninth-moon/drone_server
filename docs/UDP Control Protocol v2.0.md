@@ -1,9 +1,13 @@
-# UDP Control Protocol v2.0
+# UDP Control Protocol v2.1
 
-状态：**当前权威合同**。线版本 `version = 2`（整数）。
+状态：**当前权威合同**。线版本 `version = 2`（整数）——v2.1 是 v2.0 的**纯加法**次版本，不改信封、不改既有字段语义，未携带新字段的 v2.0 agent 必须零改动接入。
 适用范围：局域网 IPv4 UDP。适用对象：任何想让自己的飞行器被我们的 Hub 控制的实现——PX4、ArduPilot、大疆 OSDK、ROS1/ROS2 桥，都一样。
 
 > 本协议只定义**边界上的行为**。飞控内部怎么把"向北 1 m/s"变成四个电机的转速，不属于本协议，也不该属于。
+>
+> v2.0 → v2.1 的 6 项变更见 §13 的对照表；新增行为规则为 `B418`、`B419`，且 `B405`/`B406`/`B704` 做了**追加式**澄清（编号不变）。
+>
+> 文件名保留 `UDP Control Protocol v2.0.md` 以维持既有链接（`v2.0` 指线路版本代际），**内容以本文件为准 = v2.1**。
 
 ---
 
@@ -17,7 +21,7 @@
 | [协议图解](<./protocol/V2 协议图解.html>) | 单文件可视化导读（拓扑/时序/状态机），与本文冲突时以本文为准 | 第一遍读的人 |
 | [`protocol/v2/message.schema.json`](./protocol/v2/message.schema.json) | 报文结构、枚举、取值范围（JSON Schema 2020-12） | 校验器、CI |
 | [`protocol/v2/behavior.md`](./protocol/v2/behavior.md) | 时序、时限、故障行为；每条带 `B` 编号 | 实现者、验收脚本 |
-| [`protocol/v2/fixtures.json`](./protocol/v2/fixtures.json) | 222 条合法/非法向量，每条标明必须死在哪一层 | 一致性验收 |
+| [`protocol/v2/fixtures.json`](./protocol/v2/fixtures.json) | 249 条合法/非法向量，每条标明必须死在哪一层 | 一致性验收 |
 
 配套工具：
 
@@ -28,7 +32,7 @@
 运行：
 
 ```bash
-python3 docs/protocol/v2/validate.py          # 期望 PASS: 222 vectors
+python3 docs/protocol/v2/validate.py          # 期望 PASS: 249 vectors
 python3 docs/protocol/v2/make_fixtures.py     # 仅在改 schema 后需要
 ```
 
@@ -137,13 +141,14 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
   "vehicle": { "model": "SimUAV", "firmware": "sim-2.0.0", "serial": "SIM-0001" },
   "hostname": "sim-uav-01",
   "capabilities": {
-    "arm": {}, "disarm": {},
-    "takeoff": { "relative_altitude_m": { "min": 0.5, "max": 20.0 } },
-    "land": {},
+    "arm": { "timeout_ms": 5000 }, "disarm": {},
+    "takeoff": { "relative_altitude_m": { "min": 0.5, "max": 20.0 }, "timeout_ms": 30000 },
+    "land": { "timeout_ms": 30000 },
     "velocity": { "max_forward_m_s": 3.0, "max_right_m_s": 3.0,
                   "max_up_m_s": 1.0, "max_yaw_rate_deg_s": 90.0 },
-    "goto": { "frames": ["wgs84"], "max_distance_m": 500.0,
-              "max_speed_m_s": 5.0, "acceptance_radius_m": 1.0 },
+    "goto": { "frames": ["wgs84", "enu"], "max_distance_m": 500.0,
+              "max_speed_m_s": 5.0, "acceptance_radius_m": 1.0,
+              "relative_altitude_m": { "min": 0.5, "max": 120.0 } },
     "abort": {}
   },
   "reports": ["facts", "pose", "battery", "gps", "home"],
@@ -158,17 +163,24 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 | `vehicle.model` / `.firmware` | ✓ | ≤32 字符；`.serial` 可选 |
 | `hostname` | ✓ | ≤64 字符，运维用 |
 | `capabilities` | ✓ | 见下 |
-| `reports` | ✓ | 实际会发的状态组；必须含 `facts` 与 `pose` |
+| `reports` | ✓ | 实际会发的状态组；必须含 `facts` 与 `pose`；可含 `x-` 自定义组 |
 | `events` | ✓ | 是否会发 `event` |
 | `timing` | ✓ | 窗口/租约参数，默认值见 §9 |
 
 **能力即数据**（核心设计）：
 
 - `capabilities` 的**键就是 `command.action` 的取值**，限值直接挂在该键下。没有第二份"限值表"，"声明了却没限值"在结构上不可能出现。
-- 核心能力封闭为 7 个：`arm` `disarm` `takeoff` `land` `velocity` `goto` `abort`。`abort` 必须声明。
+- 核心能力 7 个：`arm` `disarm` `takeoff` `land` `velocity` `goto` `abort`。`abort` 必须声明。
 - 未声明 `goto` 的实现就是不会 `goto`，Hub 不显示该按钮，调用即 `UNSUPPORTED_ACTION`。
 - **禁止**出现未声明能力的命令尝试（`UNSUPPORTED_ACTION`）。
-- 厂商私有能力一律 `x-` 前缀，接收方必须忽略（§12）。
+- 厂商私有能力一律 `x-` 前缀（如 `"x-gimbal": {...}`），接收方必须接受其存在、忽略其语义（§11）。
+
+**v2.1 两个可选能力字段**：
+
+| 字段 | 适用 | 语义 |
+|---|---|---|
+| `capabilities.<离散动作>.timeout_ms` | `arm` `disarm` `takeoff` `land` `velocity` `abort` | 该动作 `result` 的时限（`1000–120000` ms，缺省 `8000`）。Hub 必须按声明值等待（B418）。`goto` 是任务，不用它 |
+| `capabilities.goto.relative_altitude_m` | `goto` | 目标相对高度的安全包络 `{min,max}`；越界整条拒绝（`OUT_OF_RANGE`，B417） |
 
 ### 5.2 `bye` — 正常退出
 
@@ -240,7 +252,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `id` | ✓ | 发起方生成，`^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$`，全局唯一 |
-| `kind` | ✓ | `discrete`（≤8 s 出结果）或 `task`（长任务） |
+| `kind` | ✓ | `discrete`（在该动作 `timeout_ms` 内出结果，默认 8 s）或 `task`（长任务，靠 `state.task` 报进度） |
 | `action` | ✓ | 7 个动作之一，且必须在 `capabilities` 里声明过 |
 | `params` | ✓ | 按 action 定；无参数动作为 `{}` |
 | `window_id` / `lease_id` | ✓ | 必须有效（§6） |
@@ -258,6 +270,10 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 | `velocity` | discrete | `{op:"start"\|"stop"}` | `start`：在空中、非 failsafe；`stop`：通道开着 | `NOT_AIRBORNE` `CONTROL_NOT_READY` `CONTROL_INACTIVE` |
 | `goto` | **task** | `position`（必填）、`speed_m_s`、`yaw_deg` | 在空中、有可用定位 | `NOT_AIRBORNE` `STATE_UNAVAILABLE` `OUT_OF_RANGE` |
 | `abort` | discrete | `{}` | 无 | 总是成功或 `already_satisfied` |
+
+**`x-` 扩展动作**（v2.1）：`action` 允许符合 `^x-[a-z0-9][a-z0-9._-]{0,31}$` 的厂商动作，**但必须先在 `capabilities` 中声明**。已声明的 `x-` 动作 `kind` 可为 `discrete` 或 `task`，`params` 为任意对象，不参与 7 个核心动作的 `kind`/`params` 约束。未声明的 `x-` 动作回 `result{rejected, UNSUPPORTED_ACTION}`，**不是** `BAD_MESSAGE`（B704）。
+
+**`x-` 扩展事件与上报组**（v2.1）：`event.code` 允许 `^x-[A-Z0-9][A-Z0-9_]{0,61}$`（如 `x-GIMBAL_LOCKED`）；`hello.reports` 允许 `^x-[a-z0-9][a-z0-9._-]{0,31}$`，agent 以 `state.x-<组名>` 上报（B419）。
 
 `position` 是一个**判别式对象**：
 
@@ -341,12 +357,12 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 
 | 组 | 必填 | 内容 |
 |---|---|---|
-| `facts` | ✓ | `connected`（bool）、`armed`/`in_air`/`landed`/`armable`/`failsafe`（bool\|null）、`mode`（str\|null）、`relative_altitude_m`（num\|null）、`control{active,ready}` |
+| `facts` | ✓ | `connected`（bool）、`armed`/`in_air`/`landed`/`armable`/`failsafe`（bool\|null）、`mode`（str\|null）、`relative_altitude_m`（num\|null）、`flight_phase`（v2.1 可选）、`control{active,ready}` |
 | `pose` | ✓ | `heading_deg`（num\|null，`[0,360)`）、`position_enu_m`（obj\|null）、`velocity_enu_m_s`（obj\|null）、`roll_deg`/`pitch_deg`（可选） |
 | `battery` | 声明即发 | `remaining_percent`、`voltage_v`、`current_a`、`temperature_c`；至少一个非 null |
 | `gps` | 声明即发 | `latitude_deg`、`longitude_deg`、`absolute_altitude_m`、`fix_type`(0–6)、`satellites`、`hdop` |
 | `home` | 声明即发 | `latitude_deg`、`longitude_deg`、`altitude_m`；`age_ms` 必须为 `null` |
-| `task` | 任务运行时 | `id`、`action`（当前恒为 `goto`）、`phase`、`percent`、`started_at_ms` |
+| `task` | 任务运行时 | `id`、`action`（`goto` 或已声明的 `x-` 动作）、`phase`、`percent`、`started_at_ms` |
 | `link` | 可选 | `rssi_dbm`、`latency_ms`、`loss_percent`；v2 参考实现不产出 |
 
 **硬规则**：
@@ -357,6 +373,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 - **未知一律 `null`**，禁止编造、禁止用 `0` 顶替（B503）。
 - `facts.connected = false` 时，其余事实必须全 `null`，`control` 必须 `{active:false, ready:false}`（B504）。
 - `facts.in_air` 与 `facts.landed` 禁止同时为 `true`。
+- **`facts.flight_phase`（v2.1 可选）**：`ground` / `taking_off` / `airborne` / `landing` / `null`。它是真实飞控四态着陆检测的直通字段，**推荐优先使用**；`in_air`/`landed` 保留以兼容 v2.0，计划在 v3.0 精简。约束：`ground` 时 `in_air` 不得为 `true`；`airborne` 时 `landed` 不得为 `true`；`connected=false` 时必须为 `null`。缺失时接收方回退到 `in_air`/`landed`。
 - **室内无定位**：`position_enu_m` 与 `velocity_enu_m_s` 允许为 `null`（键必须存在），`heading_deg` 也必须存在（值可为 `null`）；接收方禁止因此判非法（B507）。
 - `task.phase ∈ {starting, executing, finishing}`；`percent` 到 100 必须是 `finishing`。
 - 上限 10 Hz；连续 3 s 无 `state` 判离线（B506）。
@@ -421,7 +438,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 ## 7. 命令生命周期
 
 ```
-                     ┌── ack（已受理）──┬─ discrete → result（≤8 s）
+                     ┌── ack（已受理）──┬─ discrete → result（≤ 该动作 timeout_ms）
  command/authority ──┤                  └─ task     → state.task* 循环 → result（终态）
                      └── result（rejected，直接给结论，不发 ack）
 
@@ -433,7 +450,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 | 去重 | 键 = `session_id + id`；同键同内容 → 重放缓存，不重复执行；同键不同内容 → `REQUEST_CONFLICT`（B401/B402） |
 | 缓存 | ≥256 条、≥60 s；其中 ≥16 条额度留给 `abort`/`land`/`velocity(stop)`（B403） |
 | 重传 | Hub 未收到 ack/result 前每 75 ms 重发，最多 4 次；仍无则等待 result（B404） |
-| discrete 时限 | `ack` 后 8 s 必须出 result；超时 Hub 记 `RESULT_UNKNOWN`，禁止用新序列号自动重试（B405） |
+| discrete 时限 | `ack` 后必须在**该动作声明的 `timeout_ms`**（默认 8000 ms）内出 result；超时 Hub 记 `RESULT_UNKNOWN`，禁止用新序列号自动重试（B405/B418） |
 | 任务时限 | 无固定上限；`state.task` 每 ≤2 s 更新，否则标"进度未知"，不中止（B414） |
 | 并发 | 同时只有一个占用型命令；`arm`/`disarm` 不算占用型（B408） |
 | 抢占 | 运动类命令抢占运行中的任务（B409）；`arm`/`disarm` 遇任务运行返回 `BUSY`（B410） |
@@ -472,7 +489,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 | `window_period_ms` | 100 | 20–500 且 < `window_ms` | agent | B201 |
 | `lease_ttl_ms` | 3000 | 500–10000 | Hub（`authority`） | B302 |
 | 重传间隔/次数 | 75 ms × 4 | 固定 | — | B404 |
-| discrete 结果时限 | 8000 ms | 固定 | — | B405 |
+| discrete 结果时限 | 8000 ms | 1000–120000，按动作 | agent（`capabilities.<action>.timeout_ms`） | B405, B418 |
 | 任务进度更新 | ≤2000 ms | 固定 | — | B414 |
 | 离线判定 | 3000 ms | 固定 | — | B105 |
 | 归零时限 | 100 ms | 固定 | — | B303 |
@@ -505,10 +522,19 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 1. `version` 是整数主版本。v2 内只允许三种加法：加可选字段、加动作、加事件码。**禁止**改已有字段的语义或单位。
 2. **未知 `type`** → 静默丢弃 + 记日志（B703）。
 3. **未知 `data` 字段** → 忽略。
-4. **已知字段的未知枚举值** → 拒绝，回 `error{BAD_MESSAGE}`（B704）。
-5. **未在 `capabilities` 声明的 action** → `UNSUPPORTED_ACTION`。
-6. **厂商扩展**一律 `x-` 前缀（字段名、能力名、事件码）。接收方必须忽略全部 `x-` 内容，不得因此拒绝报文。
-7. 破坏性变更 = 换主版本 = 换端口/端点。**不做双栈**、不做"按字段猜版本"。
+4. **已知字段的未知枚举值** → 拒绝，回 `error{BAD_MESSAGE}`（B704）。符合命名规范的 `x-` 动作/事件码/上报组**不算**未知枚举（见第 6 条）。
+5. **未在 `capabilities` 声明的 action** → `UNSUPPORTED_ACTION`；已声明的 `x-` 动作同样照此执行。
+6. **厂商扩展**一律 `x-` 前缀，且必须匹配规范给定的正则：
+
+   | 位置 | 正则 | 例子 |
+   |---|---|---|
+   | 字段名 / 能力名 | `^x-[a-z0-9][a-z0-9._-]{0,31}$` | `x-gimbal`、`x-survey` |
+   | 动作名（`command.action`、`state.task.action`） | `^x-[a-z0-9][a-z0-9._-]{0,31}$` | `x-gimbal-tilt` |
+   | 事件码（`event.code`） | `^x-[A-Z0-9][A-Z0-9_]{0,61}$` | `x-GIMBAL_LOCKED` |
+   | 上报组（`hello.reports`、`state.x-*`） | `^x-[a-z0-9][a-z0-9._-]{0,31}$` | `x-gimbal` |
+
+   接收方必须容忍全部 `x-` 内容：不认识的字段忽略、不认识的事件码照常记录、未声明的 `x-` 动作回 `UNSUPPORTED_ACTION`。
+7. 破坏性变更 = 换主版本 = 换端口/端点。**不做双栈**、不做"按字段猜版本"。次版本（2.0 → 2.1）只做加法，`version` 保持 `2`。
 
 第 2 条与第 4 条刻意不对称：**不认识的类型可以忽略，不认识的枚举不行**——前者是"新东西"，后者意味着"老东西变了意思"。
 
@@ -520,7 +546,7 @@ v2 **不提供**认证、加密、完整性保护。防线只有三条：
 
 | 级别 | 内容 | 判据 |
 |---|---|---|
-| **L1 报文级** | 222 条向量：合法必须通过，非法必须死在指定层 | `validate.py` 全绿 |
+| **L1 报文级** | 249 条向量：合法必须通过，非法必须死在指定层 | `validate.py` 全绿 |
 | **L2 会话级** | `behavior.md` §10 的 12 个场景 | `sim_uav/tools/conformance.py --agent <ip:port>` 退出码 0 |
 | L3 行为级 | 频率、重传次数、归零时限的时序容差 | 只出报告，允许 warning（弱网会误杀） |
 
@@ -554,6 +580,21 @@ python3 sim_uav/tools/conformance.py --agent 192.168.1.20:8090 --drone-id px4-01
 | 认证 | 无 | 无（预留 `auth` 字段，不校验） | 网络层解决 |
 
 v1 的文档已从仓库删除（避免两套合同并存）。需要查阅时用 `git show v1.1:'docs/UDP Control Protocol v1.0.md'`，两个仓库都保留了 `v1.1` tag。
+
+### 13.1 v2.0 → v2.1（本次升级）
+
+**全部为可选项与加法：不带这些字段的 v2.0 报文一字不改即可通过校验，`version` 仍是 `2`。**
+
+| # | 变更 | 位置 | 可选/默认 | 为什么 |
+|---|---|---|---|---|
+| 1 | 离散动作超时可按能力声明 | `hello.capabilities.<action>.timeout_ms` | 可选；缺省 `8000` ms，范围 `1000–120000` | 真机 `takeoff`/`land` 常需 10–30 s，硬编码 8 s 会把正常动作判成 `RESULT_UNKNOWN`（B418） |
+| 2 | `x-` 命名空间全链路放行 | `command.action`、`state.task.action`、`event.code`、`hello.reports` | 加法；核心枚举不变 | v2.0 只在能力名上放了 `x-`，动作/事件/上报组仍是封闭枚举，等于承诺了扩展却做不到（B704/B419） |
+| 3 | `goto` 目标高度安全包络 | `capabilities.goto.relative_altitude_m` | 可选；缺省不做高度门禁 | 只有水平 `max_distance_m` 时，0.01 m 触地或超高航点都能下发（B417） |
+| 4 | 飞行阶段枚举 | `state.facts.flight_phase` | 可选；缺省用 `in_air`/`landed` | PX4 `landed_state` 是四态；只靠两个布尔在过渡态有竞态（B504 家族） |
+| 5 | 验收工具适配实机 | `conformance.py`、测试 harness | 工具侧，不影响线格式 | 真实机减速要 3.5–5 s；`--profile real` 放宽等待；Python 3.8 注解兼容 |
+| 6 | 文档/Web/矩阵同步 | 本文、`AGENT_INTEGRATION.md`、`COMPATIBILITY.md`、Web 控制台 | 加法 | 让"照着文档做"的机载团队不再踩上述坑 |
+
+**明确不做（留待 v3.0）**：删除 `command.kind`；删除 `facts.in_air` / `landed`；把 `takeoff`/`land` 改成 `task`；把 `velocity` 的机体轴复用成 ENU 世界系；改 `uuid4` 格式或推翻 B505 的"省略组"语义。
 
 ---
 

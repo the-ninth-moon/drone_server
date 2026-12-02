@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UDP Control Protocol v2.0 · 图解</title>
+<title>UDP Control Protocol v2.1 · 图解</title>
 <style>
   :root {
     --bg: #0b1218; --panel: #121a22; --panel-2: #16202b; --line: #22303f;
@@ -105,7 +105,7 @@
 <body>
 <div class="page">
 <nav>
-  <div class="brand">UDP CONTROL · v2.0</div>
+  <div class="brand">UDP CONTROL · v2.1</div>
   <h2>协议图解</h2>
   <ol>
     <li><a href="#s1">一分钟看懂</a></li>
@@ -132,17 +132,17 @@
 <main>
 <header class="hero">
   <p class="eyebrow">Single source of truth</p>
-  <h1>UDP Control Protocol v2.0<br>一页看懂</h1>
+  <h1>UDP Control Protocol v2.1<br>一页看懂</h1>
   <p class="lede">
     一份合同，两个参考实现：Hub（<code>drone_server</code>）与模拟无人机（<code>sim_uav</code>）。
-    别人要对齐的东西只有一样——<b>跑得过 222 条向量和 12 个场景</b>。飞控是 PX4、ArduPilot 还是大疆，内部是 ROS1 还是 ROS2，合同不管。
+    别人要对齐的东西只有一样——<b>跑得过 249 条向量和 12 个场景</b>。飞控是 PX4、ArduPilot 还是大疆，内部是 ROS1 还是 ROS2，合同不管。
   </p>
   <div class="stats">
     <div class="stat"><b>12</b><span>报文 / 6 个族</span></div>
     <div class="stat"><b>7</b><span>核心动作</span></div>
     <div class="stat"><b>6+1</b><span>状态组</span></div>
-    <div class="stat"><b>62</b><span>行为规则 B101–B804</span></div>
-    <div class="stat"><b>222</b><span>条文向量</span></div>
+    <div class="stat"><b>64</b><span>行为规则 B101–B804</span></div>
+    <div class="stat"><b>249</b><span>条文向量</span></div>
   </div>
 </header>
 
@@ -506,6 +506,7 @@
       </tbody>
     </table>
   </div>
+  <p class="sub" style="margin-top:12px"><b>v2.1：</b>上表 6 个离散动作都可以在 <code>capabilities.&lt;action&gt;.timeout_ms</code> 声明自己的结果时限（1000–120000 ms，缺省 8000）。真机 <code>takeoff</code> / <code>land</code> 建议声明 <code>30000</code>，Hub 必须按声明值等待，不得硬编码 8 s。</p>
 </section>
 
 <!-- 9 ---------------------------------------------------------------- -->
@@ -524,7 +525,7 @@
   <h2 class="sec"><span class="n">10</span>状态：一条报文，六组</h2>
   <p class="sub">省略某组 = 该组不可用。客户端禁止沿用旧值。</p>
   <div class="cards">
-    <div class="card"><h4>facts　<span class="tag">必发</span></h4><p><code>connected</code> <code>armed</code> <code>in_air</code> <code>landed</code> <code>armable</code> <code>failsafe</code> <code>mode</code> <code>relative_altitude_m</code> <code>control{active,ready}</code></p></div>
+    <div class="card"><h4>facts　<span class="tag">必发</span></h4><p><code>connected</code> <code>armed</code> <code>in_air</code> <code>landed</code> <code>armable</code> <code>failsafe</code> <code>mode</code> <code>relative_altitude_m</code> <code>flight_phase</code><span class="tag">v2.1</span> <code>control{active,ready}</code></p></div>
     <div class="card"><h4>pose　<span class="tag">必发</span></h4><p><code>heading_deg</code> <code>position_enu_m</code> <code>velocity_enu_m_s</code> <code>roll_deg</code> <code>pitch_deg</code>（后两个可为 null）</p></div>
     <div class="card"><h4>battery</h4><p><code>remaining_percent</code> <code>voltage_v</code> <code>current_a</code> <code>temperature_c</code>；至少一项是真值</p></div>
     <div class="card"><h4>gps</h4><p><code>latitude_deg</code> <code>longitude_deg</code> <code>absolute_altitude_m</code> <code>fix_type</code> <code>satellites</code> <code>hdop</code></p></div>
@@ -551,6 +552,7 @@
   <span class="k">"velocity_enu_m_s"</span>: { <span class="k">"east"</span>: <span class="n">0.0</span>, <span class="k">"north"</span>: <span class="n">1.0</span>, <span class="k">"up"</span>: <span class="n">0.0</span> }
 }</pre>
   <div class="note">室内无定位时 <code>position_enu_m</code> 与 <code>velocity_enu_m_s</code> 可以是 <code>null</code>（键必须在），<code>heading_deg</code> 也必须在（值可为 <code>null</code>）——接收方不得因此判非法。</div>
+  <div class="note"><b>v2.1 可选字段 <code>facts.flight_phase</code></b>：<code>ground</code> / <code>taking_off</code> / <code>airborne</code> / <code>landing</code> / <code>null</code>。真实飞控的四态着陆检测直接映射过来，<b>推荐优先使用</b>；<code>in_air</code>/<code>landed</code> 保留兼容，缺失时回退。</div>
 </section>
 
 <!-- 11 --------------------------------------------------------------- -->
@@ -658,7 +660,7 @@
         <tr><td>未知的 <code>data</code> 字段</td><td>忽略</td><td>前向兼容</td></tr>
         <tr><td>已知字段的未知枚举值</td><td>拒绝并回 <code>BAD_MESSAGE</code></td><td>这是"老东西变了意思"</td></tr>
         <tr><td>未在 <code>capabilities</code> 声明的 action</td><td><code>UNSUPPORTED_ACTION</code></td><td>别硬试</td></tr>
-        <tr><td><code>x-</code> 前缀的字段 / 能力 / 事件码</td><td>忽略，不得因此拒绝报文</td><td>厂商扩展位</td></tr>
+        <tr><td><code>x-</code> 前缀的字段 / 能力 / 动作 / 事件码 / 上报组</td><td>忽略其语义，但不得因此拒绝报文；未声明的 <code>x-</code> 动作回 <code>UNSUPPORTED_ACTION</code></td><td>厂商扩展位（v2.1 全链路放行）</td></tr>
         <tr><td>主版本不是 2</td><td><code>UNSUPPORTED_VERSION</code>，不猜、不降级</td><td>破坏性变更换主版本</td></tr>
       </tbody>
     </table>
@@ -685,7 +687,7 @@
     <table>
       <thead><tr><th>级别</th><th>内容</th><th>判据</th><th>必过</th></tr></thead>
       <tbody>
-        <tr><td>L1 报文级</td><td>222 条向量：合法必须通过，非法必须死在指定层</td><td><code>validate.py</code> 全绿</td><td>✅</td></tr>
+        <tr><td>L1 报文级</td><td>249 条向量：合法必须通过，非法必须死在指定层</td><td><code>validate.py</code> 全绿</td><td>✅</td></tr>
         <tr><td>L2 会话级</td><td>12 个场景（见下）</td><td><code>conformance.py</code> 退出码 0</td><td>✅</td></tr>
         <tr><td>L3 行为级</td><td>频率、重传次数、归零时限的时序容差</td><td>只出报告</td><td>❌（弱网会误杀）</td></tr>
       </tbody>
@@ -739,6 +741,22 @@
       </tbody>
     </table>
   </div>
+
+  <h3>v2.0 → v2.1（本次升级，全部可选）</h3>
+  <p class="sub"><code>version</code> 仍是 <code>2</code>；不带新字段的 v2.0 报文一字不改即可通过。</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>#</th><th>变更</th><th>位置</th><th>默认</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>离散动作超时可声明</td><td><code>capabilities.&lt;action&gt;.timeout_ms</code></td><td>8000 ms</td></tr>
+        <tr><td>2</td><td><code>x-</code> 动作 / 事件 / 上报组全链路放行</td><td><code>command.action</code>、<code>state.task.action</code>、<code>event.code</code>、<code>hello.reports</code></td><td>核心枚举不变</td></tr>
+        <tr><td>3</td><td><code>goto</code> 目标高度安全包络</td><td><code>capabilities.goto.relative_altitude_m</code></td><td>不做高度门禁</td></tr>
+        <tr><td>4</td><td>飞行阶段枚举</td><td><code>state.facts.flight_phase</code></td><td>回退 <code>in_air</code>/<code>landed</code></td></tr>
+        <tr><td>5</td><td>验收工具适配实机</td><td><code>conformance.py --profile real</code></td><td>按 <code>sim</code> 参数</td></tr>
+        <tr><td>6</td><td>文档 / Web / 兼容矩阵同步</td><td>本页、接入指南、控制台</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <!-- 18 --------------------------------------------------------------- -->
@@ -750,7 +768,7 @@
       <tbody>
         <tr><td>规范正文（权威）</td><td><a href="../UDP%20Control%20Protocol%20v2.0.md">UDP Control Protocol v2.0.md</a></td></tr>
         <tr><td>机载端怎么实现</td><td><a href="../AGENT_INTEGRATION.md">AGENT_INTEGRATION.md</a></td></tr>
-        <tr><td>时序与故障规则（62 条）</td><td><a href="v2/behavior.md">protocol/v2/behavior.md</a></td></tr>
+        <tr><td>时序与故障规则（64 条）</td><td><a href="v2/behavior.md">protocol/v2/behavior.md</a></td></tr>
         <tr><td>结构定义</td><td><a href="v2/message.schema.json">protocol/v2/message.schema.json</a></td></tr>
         <tr><td>合法 / 非法向量</td><td><a href="v2/fixtures.json">protocol/v2/fixtures.json</a></td></tr>
         <tr><td>部署运维</td><td><a href="../LAN_DEPLOYMENT.md">LAN_DEPLOYMENT.md</a></td></tr>
@@ -769,7 +787,7 @@ python3 -m sim_uav --hub-host 127.0.0.1 --hub-port 8081
 <span class="c"># C. 黑盒验收任意 agent（在 uav_ws/ 目录下；不启动 Hub，工具自己当假 Hub）</span>
 python3 sim_uav/tools/conformance.py --agent 127.0.0.1:8090 --listen 0.0.0.0:8081</pre>
   <footer>
-    UDP Control Protocol v2.0 · 本页是合同的可视化导读，与
+    UDP Control Protocol v2.1 · 本页是合同的可视化导读，与
     <code>docs/UDP Control Protocol v2.0.md</code> 冲突时以正文为准。
     单文件、无外部依赖，可直接用浏览器打开或打印。
   </footer>

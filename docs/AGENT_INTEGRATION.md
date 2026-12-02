@@ -13,7 +13,7 @@
 
 ```bash
 # 1) 合同自检（离线，不需要任何服务）
-python3 docs/protocol/v2/validate.py        # 期望 PASS: 222 vectors
+python3 docs/protocol/v2/validate.py        # 期望 PASS: 249 vectors
 
 # 2) 用一个假 Hub 验收你自己（不启动 drone_server）
 python3 sim_uav/tools/conformance.py --agent <你的IP>:8090 --listen 0.0.0.0:8081
@@ -193,7 +193,66 @@ class VehicleAdapter:            # 你的飞控胶水，约 200 行
 
 上面的**协议逻辑**（窗口、租约、去重、重传、状态组、事件）全部由 `contract.py` + 你的主循环承担，不要在 adapter 里重复实现。
 
-## 9. 明确不归合同管
+## 9. v2.1：真机适配清单（PX4 / 大疆）
+
+这一节的每一项都是**可选**的——不写也能过 v2.0 校验，但在真机上会踩坑。每项都对应一条合同规则。
+
+### 9.1 给 `takeoff` / `land` 声明超时
+
+```json
+"takeoff": { "relative_altitude_m": { "min": 0.5, "max": 20.0 }, "timeout_ms": 30000 },
+"land":    { "timeout_ms": 30000 }
+```
+
+PX4 从解锁到 3–10 m 常要 10–30 s，降落触地并锁桨也要十几秒。不声明时 Hub 按 8 s 判 `RESULT_UNKNOWN`（B405/B418），结果跟踪被截断——这不是飞机的问题，是旧默认值太紧。范围 `1000–120000`，`goto` 不适用（它走 `state.task`）。
+
+### 9.2 上报 `facts.flight_phase`
+
+| PX4 `ExtendedState.landed_state` | `facts.flight_phase` |
+|---|---|
+| `LANDED_STATE_ON_GROUND` (1) | `ground` |
+| `LANDED_STATE_TAKEOFF` (2) | `taking_off` |
+| `LANDED_STATE_IN_AIR` (3) | `airborne` |
+| `LANDED_STATE_LANDING` (4) | `landing` |
+| 其余 / 未知 (0) | `null` |
+
+`in_air` / `landed` **仍必须发**（v2.0 兼容，v3.0 才会精简），但 Hub 与网页优先显示 `flight_phase`。约束：`ground` 时 `in_air` 不得为 `true`，`airborne` 时 `landed` 不得为 `true`，`connected=false` 时必须为 `null`。
+
+### 9.3 给 `goto` 声明高度包络
+
+```json
+"goto": { "frames": ["wgs84"], "max_distance_m": 500.0, "max_speed_m_s": 5.0,
+          "acceptance_radius_m": 1.0, "relative_altitude_m": { "min": 1.0, "max": 50.0 } }
+```
+
+不声明时，操作端可以下发 0.01 m（触地）或 500 m（超高）的航点。声明后 **Hub 与 agent 双重门禁**：发出前拒绝，执行前再查一次，都回 `OUT_OF_RANGE`，绝不裁剪。
+
+### 9.4 用 `--profile real` 验收
+
+```bash
+python3 sim_uav/tools/conformance.py --agent <IP>:8090 --drone-id px4-01 --profile real
+```
+
+`real` 只放宽两处等待：刹停判定 5 s（真机从 3 m/s 减速要 3.5–5 s）、所有声明的动作超时 ×1.5。**不改变任何判据**；也可以用 `--stop-timeout` / `--timeout-scale` 单独覆盖。
+
+### 9.5 云台这类并行载荷走 `x-`
+
+不要塞进 `state.task`——那是**独占运动任务**的槽位（B419）。用 `x-` 命名空间独立上报：
+
+```json
+"capabilities": { "abort": {}, "x-gimbal": { "timeout_ms": 5000 } },
+"reports": ["facts", "pose", "x-gimbal"]
+```
+
+- 动作：`command{action:"x-gimbal-tilt", kind:"discrete", params:{...}}`，照常 `ack` / `result`；
+- 事件：`event.code` 用大写下划线形式，如 `x-GIMBAL_LOCKED`；
+- 状态：`state.x-gimbal`。
+
+未声明的 `x-` 动作必须回 `result{rejected, UNSUPPORTED_ACTION}`，**不是** `BAD_MESSAGE`、更不能静默丢包（B704）。
+
+---
+
+## 10. 明确不归合同管
 
 - 飞控模式（OFFBOARD/POSCTRL/GUIDED…）怎么切换
 - 自动返航、地理围栏、避障、航线规划

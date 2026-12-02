@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline contract checks for UDP Control Protocol v2.0. No network, no flight.
+"""Offline contract checks for UDP Control Protocol v2.1. No network, no flight.
 
 Run: python3 docs/protocol/v2/validate.py [--case ID] [--quiet]
 Dependency: jsonschema>=4.18,<5 (JSON Schema Draft 2020-12).
@@ -49,6 +49,7 @@ UNKNOWN_WHEN_DISCONNECTED = (
     "failsafe",
     "mode",
     "relative_altitude_m",
+    "flight_phase",
 )
 # Codes that can never describe a failure.
 SUCCESS_ONLY_CODES = {"ACCEPTED", "ALREADY_SATISFIED"}
@@ -135,6 +136,9 @@ def check_semantics(message):
         if goto is not None:
             if goto["acceptance_radius_m"] >= goto["max_distance_m"]:
                 raise SemanticError("goto.acceptance_radius_m must be < max_distance_m")
+            span = goto.get("relative_altitude_m")
+            if span is not None and span["min"] >= span["max"]:
+                raise SemanticError("goto.relative_altitude_m min must be < max")
 
     elif kind == "state":
         for group, ceiling in MAX_AGE_MS.items():
@@ -148,7 +152,8 @@ def check_semantics(message):
                 )
         facts = data["facts"]
         if facts["connected"] is False:
-            asserted = [key for key in UNKNOWN_WHEN_DISCONNECTED if facts[key] is not None]
+            asserted = [key for key in UNKNOWN_WHEN_DISCONNECTED
+                        if facts.get(key) is not None]
             if asserted:
                 raise SemanticError(
                     "disconnected agent asserts unknown facts: %s" % ", ".join(asserted)
@@ -158,6 +163,11 @@ def check_semantics(message):
                 raise SemanticError("disconnected agent claims control readiness")
         elif facts["control"]["active"] and not facts["control"]["ready"]:
             raise SemanticError("control.active requires control.ready")
+        phase = facts.get("flight_phase")
+        if phase == "ground" and facts["in_air"] is True:
+            raise SemanticError("flight_phase ground contradicts in_air true")
+        if phase == "airborne" and facts["landed"] is True:
+            raise SemanticError("flight_phase airborne contradicts landed true")
         task = data.get("task")
         if task is not None and task["percent"] >= 100 and task["phase"] != "finishing":
             raise SemanticError("task at 100 percent must be in the finishing phase")
@@ -218,6 +228,7 @@ def coverage(messages):
         set(),
         set(),
     )
+    x_actions, x_events, x_reports = set(), set(), set()
     for message in messages:
         kind, data = message["type"], message["data"]
         types.add(kind)
@@ -228,14 +239,24 @@ def coverage(messages):
             codes.add(data["code"])
         elif kind == "event":
             events.add(data["code"])
+            if data["code"].startswith("x-"):
+                x_events.add(data["code"])
             severities.add(data["severity"])
         elif kind == "command":
             actions.add(data["action"])
+            if data["action"].startswith("x-"):
+                x_actions.add(data["action"])
             position = data["params"].get("position")
             if position:
                 frames.add(position["frame"])
+        elif kind == "state":
+            task = data.get("task")
+            if task is not None and task["action"].startswith("x-"):
+                x_actions.add(task["action"])
         elif kind == "hello":
             actions.update(data["capabilities"])
+            x_reports.update(group for group in data["reports"]
+                             if group.startswith("x-"))
     return {
         "type": types,
         "code": codes,
@@ -244,6 +265,9 @@ def coverage(messages):
         "frame": frames,
         "severity": severities,
         "status": statuses,
+        "x_action": x_actions,
+        "x_event": x_events,
+        "x_report": x_reports,
     }
 
 
@@ -299,10 +323,8 @@ def main(argv=None):
         required = {
             "type": set(schema["properties"]["type"]["enum"]),
             "code": set(schema["$defs"]["code"]["enum"]),
-            "event_code": set(schema["$defs"]["event_code"]["enum"]),
-            "action": set(
-                schema["$defs"]["command"]["properties"]["action"]["enum"]
-            ),
+            "event_code": set(schema["$defs"]["core_event_code"]["enum"]),
+            "action": set(schema["$defs"]["core_action"]["enum"]),
             "frame": {"wgs84", "enu"},
             "severity": {"info", "warning", "critical"},
             "status": set(schema["$defs"]["result"]["properties"]["status"]["enum"]),
@@ -314,6 +336,11 @@ def main(argv=None):
                     "coverage: no valid vector for %s %s"
                     % (label, ", ".join(sorted(missing)))
                 )
+        # v2.1: the x- namespace must be exercised by at least one vector per
+        # place it is allowed, otherwise the widening is untested.
+        for label in ("x_action", "x_event", "x_report"):
+            if not seen[label]:
+                failures.append("coverage: no valid vector using an %s" % label)
 
     if failures:
         print("\n".join(failures))

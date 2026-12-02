@@ -1,4 +1,4 @@
-# UDP Control Protocol v2.0 — 行为规则
+# UDP Control Protocol v2.1 — 行为规则
 
 本文是 v2.0 合同的**第二半**。`message.schema.json` 只管"报文长什么样"，本文管"报文之间按什么顺序、在什么时限内、出故障时怎么办"。schema 无法表达的一切规则都在这里，每条都有稳定 ID（`B` 编号），一致性验收脚本按 ID 引用。
 
@@ -69,8 +69,8 @@
 - **B402** 同键**不同内容** → `REQUEST_CONFLICT`，禁止执行。
 - **B403** 去重缓存必须保留 ≥256 条且 ≥60 s；其中至少 16 条额度预留给 `abort` / `land` / `velocity(stop)`，不得被普通命令挤占。
 - **B404** H 在未收到 `ack` 或 `result` 前，必须每 75 ms 重发同一报文，最多 4 次；仍未收到则停止重发，改为等待 `result`（discrete 至 8 s）。
-- **B405** `kind=discrete` 的 `result` 必须在 `ack` 后 8 s 内到达；超时后 H 必须把它记为 `RESULT_UNKNOWN`（本地判断），并**禁止**用新序列号自动重试。
-- **B406** A 自己在 8 s 内无法判定结果时，也必须回 `result{status:"unknown", code:"RESULT_UNKNOWN"}`。禁止沉默——沉默比"未知"更危险。
+- **B405** `kind=discrete` 的 `result` 必须在 `ack` 后 **该动作声明的 `timeout_ms`** 内到达（未声明 `capabilities.<action>.timeout_ms` 时默认 `8000 ms`，见 B418）；超时后 H 必须把它记为 `RESULT_UNKNOWN`（本地判断），并**禁止**用新序列号自动重试。
+- **B406** A 自己在**该动作声明的 `timeout_ms`** 内（默认 `8000 ms`）无法判定结果时，也必须回 `result{status:"unknown", code:"RESULT_UNKNOWN"}`。禁止沉默——沉默比"未知"更危险。
 - **B407** `ack` 只表示"已受理，别重传"。**拒绝不发 ack**，直接发 `result{status:"rejected"}`；H 收到 `result` 即视为已确认，停止重传。
 - **B408** 同一时刻只允许一个占用型命令。占用型 = `takeoff`、`land`、`velocity(op=start)`、`goto`。`arm`/`disarm` 不算占用型。
 - **B409** **抢占**：运动类命令（`takeoff`、`land`、`velocity(op=start)`、`goto`、`abort`）到达时，若存在运行中的任务，A 必须先让旧任务以 `result{status:"cancelled", code:"TASK_PREEMPTED"}` 收尾，再执行新命令。新命令不得因"忙"被拒。
@@ -84,6 +84,8 @@
 - **B417** 参数超限（超过 `capabilities` 声明的限值）必须整条拒绝，**禁止**静默裁剪后执行。报错通道按报文种类区分：
   - `command` / `authority`（有 `id`）→ `result{status:"rejected", code:"OUT_OF_RANGE"}`；
   - `velocity`（采样，无 `id`）→ 丢弃整条 + 发限频 `error{OUT_OF_RANGE}`（同一 `code` ≤1 条/秒），**不得**因为"没有 result 可回"就改成裁剪执行。
+- **B418**（v2.1）A 可以在 `hello.capabilities.<discrete_action>` 中声明可选字段 `timeout_ms`（整数，`1000–120000`，未声明时默认 `8000 ms`）。声明后该动作的 B405（H 等待 `result` 的上限）与 B406（A 最晚返回 `RESULT_UNKNOWN` 的时限）都以该值为准；**H 必须按 A 声明的值执行，禁止用硬编码 8 s 覆盖**。`goto` 是任务，不走离散超时，仍由 B414 监控 `state.task`。典型值：`takeoff` / `land` 在真机上声明 `30000`。
+- **B419**（v2.1）`state.task` 只表示当前**独占运动任务**，同一时刻至多一个。云台、相机、抛投等可并行的载荷**不得**复用 `state.task`；应通过 `hello.reports` 声明自定义扩展组（如 `x-gimbal`）并以 `state.x-gimbal` 独立上报。
 
 ---
 
@@ -124,7 +126,7 @@
 - **B701** 收到 `type == "error"` 的报文时，**任何情况下禁止回复 `error`**。禁止回任何报文。
 - **B702** `version` 不符时，允许回**一次** `error{UNSUPPORTED_VERSION}` 然后丢弃该报文；对同一来源 5 s 内禁止重复回。
 - **B703** 未知 `type` → 静默丢弃并记日志，禁止回 `error`、禁止回 `BAD_MESSAGE`。
-- **B704** 已知字段出现未知枚举值 → 拒绝该报文，回 `error{BAD_MESSAGE}`（仅当被拒报文本身不是 `error`）。
+- **B704** 已知字段出现未知枚举值 → 拒绝该报文，回 `error{BAD_MESSAGE}`（仅当被拒报文本身不是 `error`）。符合命名规范的 `x-` 动作 / 事件码 / 上报组**不是**未知枚举，而是合法扩展：A 收到自己未实现的 `x-*` 动作时，按常规回 `result{rejected, UNSUPPORTED_ACTION}`，**不得**回 `BAD_MESSAGE`、也不得静默丢弃。
 - **B705** 命令类错误一律走 `result`，**禁止**再用 `error` 说一遍。
 - **B706** `error.message` 仅供人读，≤160 字符；接收方禁止解析其内容做判断。
 
@@ -150,7 +152,7 @@
 | `lease_ttl_ms` | 3000 | 500–10000 | H（`authority`）/A（`hello.timing`） | B302 |
 | 重传间隔 | 75 ms | 固定 | — | B404 |
 | 重传次数 | 4 | 固定 | — | B404 |
-| discrete 结果时限 | 8000 ms | 固定 | — | B405 |
+| discrete 结果时限 | 8000 ms | 固定（可被能力声明覆盖） | — | B405, **B418** |
 | 任务进度更新间隔 | ≤2000 ms | 固定 | — | B414 |
 | 离线判定 | 3000 ms | 固定 | — | B105 |
 | 归零时限 | 100 ms | 固定 | — | B303 |
@@ -172,13 +174,13 @@
 | 3 | 用过期 `window_id` 发 `command` | `result{rejected, WINDOW_EXPIRED}`，且状态无变化 | B203 |
 | 4 | 同 `id` 同内容重发 `takeoff` | 只执行一次；返回同一 `result` | B401 |
 | 5 | 同 `id` 不同内容重发 | `result{rejected, REQUEST_CONFLICT}` | B402 |
-| 6 | 7 个动作逐个跑成功路径 | `ack` 后 8 s 内 `result{success}`；前置条件不满足时给出对应码 | B405–B407 |
+| 6 | 7 个动作逐个跑成功路径 | `ack` 后在该动作 `timeout_ms`（默认 8 s）内 `result{success}`；前置条件不满足时给出对应码 | B405–B407, B418 |
 | 7 | `goto` 任务全程 | `state.task` 每 ≤2 s 更新，`percent` 单调不减，终态 `success` | B414, B416 |
 | 8 | 任务中发 `abort` | 旧任务 `result{cancelled}`，速度归零，保持悬停 | B409, B411 |
 | 9 | 停发 `heartbeat` 3 s | 100 ms 内速度归零、`state.facts.control.active=false`、`event{AUTHORITY_LOST}`、新命令 `LEASE_NOT_HELD` | B302, B303 |
 | 10 | 发超限 `velocity`（或超限 `command`） | 超限采样被丢弃且**没有任何运动**，并收到限频 `error{OUT_OF_RANGE}`；超限命令收到 `result{rejected, OUT_OF_RANGE}` | B417 |
 | 11 | 静默 3 s 后恢复 | H 判离线；恢复需重新 `hello` + 重新 `grant`；旧 `lease_id` 无效 | B105, B306 |
-| 12 | 发带 `x-` 字段/能力/事件的报文 | 不被拒绝 | 合同 §7 扩展规则 |
+| 12 | `x-` 扩展：未知字段被忽略；未声明的 `x-*` 动作回 `UNSUPPORTED_ACTION` | 不返回 `BAD_MESSAGE`、不静默丢弃 | B704, 合同 §11 |
 
 L3 行为级（只出报告、不判死）额外观察：状态频率是否 ≤10 Hz、`window` 是否按周期发送、重传是否 ≤4 次。
 

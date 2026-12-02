@@ -186,27 +186,35 @@ class HubControl:
                           action="revoke", operator_id=operator_id)
 
     def command(self, operator_id: str, drone_id: str, action: str,
-                params: dict[str, Any] | None = None) -> PendingRequest:
+                params: dict[str, Any] | None = None,
+                kind: str | None = None) -> PendingRequest:
         record = self._require_holder(drone_id, operator_id)
-        if action not in _CONTROL_ACTIONS:
-            raise ControlError("UNSUPPORTED_ACTION")
         if action not in record.capabilities:
+            raise ControlError("UNSUPPORTED_ACTION")
+        # v2.1: a declared vendor action is a normal command (B704).
+        if action not in _CONTROL_ACTIONS and not contract.is_x_action(action):
             raise ControlError("UNSUPPORTED_ACTION")
         if not record.lease_id:
             raise ControlError("LEASE_NOT_HELD")
         params = dict(params or {})
         self._check_parameters(record, action, params)
-        kind = "task" if action == "goto" else "discrete"
+        if action in _CONTROL_ACTIONS:
+            # Core actions keep their contract-mandated lifecycle.
+            resolved_kind = "task" if action == "goto" else "discrete"
+        else:
+            resolved_kind = kind or "discrete"
+            if resolved_kind not in ("discrete", "task"):
+                raise ControlError("BAD_PARAMS")
         data = {
             "target_session_id": record.agent_session_id,
             "id": contract.new_request_id("c"),
-            "kind": kind,
+            "kind": resolved_kind,
             "action": action,
             "params": params,
             "window_id": record.latest_window_id,
             "lease_id": record.lease_id,
         }
-        return self._emit(record, "command", data, pending_kind=kind,
+        return self._emit(record, "command", data, pending_kind=resolved_kind,
                           action=action, operator_id=operator_id, params=params)
 
     def velocity(self, operator_id: str, drone_id: str, axes: dict[str, float]) -> None:
@@ -274,7 +282,8 @@ class HubControl:
                 if pending.finished:
                     continue
                 if pending.kind == "discrete" and \
-                        now - pending.created_at >= DISCRETE_RESULT_TIMEOUT_S:
+                        now - pending.created_at >= self._discrete_timeout_s(
+                            record, pending.action):
                     pending.result = {"status": "unknown", "code": "RESULT_UNKNOWN",
                                       "message": "agent result timeout"}
                     record.results.append({
@@ -289,6 +298,16 @@ class HubControl:
                     self._sendto(pending.wire, record.address)
                     pending.last_sent_at = now
                     pending.attempts += 1
+
+    @staticmethod
+    def _discrete_timeout_s(record: DroneRecord, action: str) -> float:
+        """Result deadline for one action: the agent's declaration wins (B418)."""
+        capability = record.capabilities.get(action)
+        if isinstance(capability, dict):
+            timeout_ms = capability.get("timeout_ms")
+            if isinstance(timeout_ms, int) and not isinstance(timeout_ms, bool):
+                return timeout_ms / 1000.0
+        return DISCRETE_RESULT_TIMEOUT_S
 
     def _fail_closed(self, record: DroneRecord) -> None:
         record.lease_id = None
@@ -342,6 +361,14 @@ class HubControl:
             frames = capability.get("frames") or []
             if position.get("frame") not in frames:
                 raise ControlError("OUT_OF_RANGE")
+            # v2.1: reject an out-of-envelope target before it reaches the wire.
+            span = capability.get("relative_altitude_m")
+            if isinstance(span, dict):
+                target = (position.get("up_m") if position.get("frame") == "enu"
+                          else position.get("relative_altitude_m"))
+                if isinstance(target, (int, float)) and not isinstance(target, bool):
+                    if not (span["min"] - 1e-9 <= target <= span["max"] + 1e-9):
+                        raise ControlError("OUT_OF_RANGE")
 
     # -------------------------------------------------------------- snapshot
 

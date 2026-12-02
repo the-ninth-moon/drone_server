@@ -1,16 +1,16 @@
-# `protocol/v2/` — 合同的可执行部分
+# `protocol/v2/` — 合同的可执行部分（v2.1）
 
 正式合同文本在 [`../../UDP Control Protocol v2.0.md`](../../UDP%20Control%20Protocol%20v2.0.md)。本目录是它的机器可读形态，也是**唯一真相源**。
 
 | 文件 | 作用 | 谁改 |
 |---|---|---|
 | `message.schema.json` | 报文结构、枚举、取值范围（JSON Schema 2020-12） | 手工维护 |
-| `fixtures.json` | 222 条向量（97 合法 / 125 非法），每条标明必须死在哪一层 | **由 `make_fixtures.py` 生成，不要手改** |
+| `fixtures.json` | 249 条向量（110 合法 / 139 非法），每条标明必须死在哪一层 | **由 `make_fixtures.py` 生成，不要手改** |
 | `make_fixtures.py` | 向量生成器 | 改 schema 后同步改这里 |
 | `validate.py` | 离线校验器：wire / schema / semantics 三层 | 新增语义规则时改 |
 
 ```bash
-python3 docs/protocol/v2/validate.py            # 期望：PASS: 222 vectors ...
+python3 docs/protocol/v2/validate.py            # 期望：PASS: 249 vectors ...
 python3 docs/protocol/v2/make_fixtures.py       # 改了 schema 之后才需要
 python3 docs/protocol/v2/validate.py --case state_facts_stale   # 单条调试
 ```
